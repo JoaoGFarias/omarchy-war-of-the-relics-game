@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Four Legends: War of the Relics</title>
-<meta name="description" content="Turn-based battle between Norse and Arthurian legend">
+<meta name="description" content="Turn-based hex strategy between four legends">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: var(--background); color: var(--foreground); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace; }
   canvas { display: block; }
@@ -22,7 +22,6 @@
   .playing #hud, .playing #tags, .playing #herald, .playing #panel { visibility: visible; }
   #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   .tag { position: absolute; left: 0; top: 0; min-width: 30px; padding: 1px 4px 3px; border-radius: 6px; text-align: center; font-size: 14px; line-height: 16px; white-space: nowrap; background: color-mix(in srgb, var(--background) 86%, transparent); border: 1px solid var(--side); }
-  .us { --side: var(--orange); } .them { --side: var(--blue); }
   .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: var(--side); }
   .tag i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--foreground) 22%, var(--background)); }
   .tag u { display: block; height: 100%; border-radius: 2px; background: var(--side); transition: width .25s; }
@@ -32,12 +31,17 @@
   #herald { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--side); }
   #herald.show { opacity: 1; transform: translate(-50%, 0); }
   #panel { position: fixed; inset: auto 20px 16px 20px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
-  #info { flex: 1; max-width: 700px; padding: 10px 16px; border-radius: 10px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  #info { flex: 1; max-width: 640px; padding: 10px 16px; border-radius: 10px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
   #info-head { font-size: 19px; font-weight: 700; } #info-line { margin-top: 3px; font-size: 15px; }
   #ready { margin-left: auto; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--background) 80%, transparent); }
   button { font: inherit; font-size: 17px; padding: 10px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 12%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); pointer-events: auto; }
   button:hover { border-color: var(--accent); } button:disabled { opacity: .4; cursor: default; }
   button.call { background: var(--accent); color: var(--background); } button.call .key { color: inherit; }
+  .on { border-color: var(--accent); outline: 2px solid var(--accent); }
+  .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
+  #hud { gap: 10px; align-items: center; } #hud .right { margin-left: auto; }
+  #omen { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); padding: 5px 14px; border-radius: 8px; font-size: 17px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--yellow); visibility: hidden; } .playing #omen { visibility: visible; }
+  #shop { position: fixed; right: 20px; bottom: 88px; display: flex; gap: 8px; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; }
   [hidden] { display: none !important; }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
 </style>
@@ -47,20 +51,25 @@
 <script src="../three.min.js"></script>
 </head>
 <body>
-<div id="hud"><span id="score">0</span><span class="dim">FASTEST WIN <span id="best">—</span></span></div>
+<div id="hud"><span id="score">0</span><span id="gold"></span><span id="favour"></span><span id="sites"></span><span class="dim right">FASTEST WIN <span id="best">—</span></span></div>
 
 <div id="tags"></div>
 <div id="herald"></div>
-<div id="panel"><div id="info"><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="undo">Undo <span class="key">U</span></button><button id="end">End turn <span class="key">E</span></button></div>
+<div id="omen" hidden></div>
+<div id="shop" hidden></div>
+<div id="panel"><div id="info"><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="recruit">Recruit <span class="key">R</span></button><button id="power"><span id="power-name"></span> <span class="key">F</span></button><button id="undo">Undo <span class="key">U</span></button><button id="end">End turn <span class="key">E</span></button></div>
 
 <div id="title" class="screen show"><div>
   <p class="dim">FOUR LEGENDS</p>
   <h1>WAR OF THE RELICS</h1>
-  <p>Lead Sigurd and the Norse across the river and break Camelot's gate.</p>
+  <p>Break the enemy gate, or hold all three relics for four turns.</p>
+  <div class="row" id="legends"></div>
+  <p id="versus" style="max-width: 820px; margin: 0 auto"></p>
+  <div class="row" id="levels"></div>
   <p><span class="key">Arrows</span> or mouse to aim · <span class="key">Space</span> or click to choose, move and strike · <span class="key">E</span> to end the turn</p>
   <p id="begin">Press <span class="key">Space</span> to begin</p>
   <p id="resume" hidden>Press <span class="key">Space</span> to continue your battle, <span class="key">N</span> for a new one</p>
-  <p class="dim">? for all controls</p>
+  <p class="dim"><span class="key">1</span> to <span class="key">4</span> legend · <span class="key">← →</span> difficulty · <span class="key">?</span> all controls</p>
 </div></div>
 
 <div id="paused" class="screen"><div>
@@ -84,13 +93,15 @@
     <tr><td class="key">Space / click</td><td>Choose a unit, then where to go or whom to hit</td></tr>
     <tr><td class="key">Tab / N</td><td>Next unit that can still act</td></tr>
     <tr><td class="key">U</td><td>Take back the last move</td></tr>
+    <tr><td class="key">R, then 1 to 6</td><td>Recruit near your gate</td></tr>
+    <tr><td class="key">F</td><td>Use your legend's power, for 4 favour</td></tr>
     <tr><td class="key">E</td><td>End your turn</td></tr>
     <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
     <tr><td class="key">M</td><td>Sound on or off</td></tr>
     <tr><td class="key">?</td><td>This help, from the title or pause screen</td></tr>
   </table>
   <p>Allies beside a target add to your blow. Stepping next to an enemy ends a move.</p>
-  <p>Forest and hills protect. Shrines heal. Put the cursor on an enemy to see its reach.</p>
+  <p>Forest and hills protect. Relic sites pay gold and heal. Put the cursor on an enemy to see its reach.</p>
   <p class="dim">Press any key to close</p>
 </div></div>
 
@@ -227,7 +238,8 @@ addEventListener('resize', () => {
 const ACTIONS = {
   left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
   action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
-  next: ['Tab', 'n'], undo: ['u'], end: ['e'],
+  next: ['Tab', 'n'], undo: ['u'], end: ['e'], recruit: ['r'], power: ['f'],
+  one: ['Digit1'], two: ['Digit2'], three: ['Digit3'], four: ['Digit4'], five: ['Digit5'], six: ['Digit6'],
 };
 const keyBinding = event => {
   const key = event.key.toLowerCase();
@@ -323,7 +335,7 @@ const TERRAIN = {
   plain: { name: 'Plains', cost: 1, guard: 0 }, forest: { name: 'Forest', cost: 2, guard: 1.5 }, hill: { name: 'Hill', cost: 2, guard: 1 },
   peak: { name: 'Mountain', cost: 99, guard: 0 }, water: { name: 'River', cost: 99, guard: 0 }, shrine: { name: 'Shrine', cost: 1, guard: 0 }, gate: { name: 'Gate', cost: 99, guard: 0 },
 };
-const HEAL = 3, GATE_HP = 24, GATE_GUARD = 4, GATE_ARROW = 3;
+const HEAL = 3, GATE_HP = 18, GATE_GUARD = 4, GATE_ARROW = 3;
 const KIND = {
   hero: { name: 'Hero', hp: 16, hit: 6, guard: 3, move: 4, range: 1, worth: 9, note: 'Your strongest fighter' },
   warrior: { name: 'Warrior', hp: 11, hit: 4, guard: 2, move: 3, range: 1, worth: 4, note: 'Steady front line' },
@@ -331,13 +343,23 @@ const KIND = {
   archer: { name: 'Archer', hp: 7, hit: 4, guard: 1, move: 3, range: 2, worth: 5, note: 'Shoots two hexes, weak up close' },
   rider: { name: 'Rider', hp: 10, hit: 5, guard: 1, move: 5, range: 1, worth: 5, note: 'Fast, open to spears' },
   ram: { name: 'Ram', hp: 12, hit: 1, guard: 2, move: 2, range: 1, worth: 6, note: 'Breaks gates' },
+  valkyrie: { name: 'Valkyrie', hp: 9, hit: 4, guard: 2, move: 4, range: 1, worth: 6, fly: true, note: 'Flies. Once, saves an ally beside her from death' },
+  knight: { name: 'Table knight', hp: 10, hit: 4, guard: 2, move: 3, range: 1, worth: 6, note: '+1 attack for each ally beside him, up to 2' },
+  pegasus: { name: 'Pegasus rider', hp: 9, hit: 5, guard: 1, move: 5, range: 1, worth: 6, fly: true, note: 'Flies over rivers, mountains and armies' },
+  crew: { name: 'Longship crew', hp: 10, hit: 4, guard: 2, move: 4, range: 1, worth: 6, swims: true, note: 'Crosses rivers. +1 attack beside water' },
+  fafnir: { name: 'Fafnir', hp: 24, hit: 6, guard: 3, move: 4, range: 1, worth: 12, fly: true, note: 'Attacks everyone. Slay him for 10 gold and 3 favour' },
 };
 const MUSTER = [['hero', 1, 4], ['warrior', 2, 3], ['warrior', 2, 5], ['spear', 1, 5], ['archer', 1, 3], ['archer', 1, 6], ['rider', 1, 2], ['ram', 0, 5]];
-const LEGEND = [
-  { people: 'Norse', hero: 'Sigurd', gate: 'Midgard', color: PALETTE.orange },
-  { people: "Arthur's knights", hero: 'King Arthur', gate: 'Camelot', color: PALETTE.blue },
+const TALES = [
+  { pick: 'Norse', people: 'The Norse', hero: 'Sigurd', gate: 'Midgard', unique: 'valkyrie', color: PALETTE.orange, power: 'Gjallarhorn', says: 'All your units move 1 further and gain 1 attack this turn' },
+  { pick: 'King Arthur', people: "Arthur's knights", hero: 'King Arthur', gate: 'Camelot', unique: 'knight', color: PALETTE.blue, power: 'Holy Grail', says: 'All your units heal 3' },
+  { pick: 'Greek myth', people: 'The Greeks', hero: 'Perseus', gate: 'Olympus', unique: 'pegasus', color: PALETTE.yellow, power: "Zeus's bolt", says: 'Strikes the strongest enemy for 8' },
+  { pick: 'Beowulf', people: 'The Geats', hero: 'Beowulf', gate: 'Heorot', unique: 'crew', color: PALETTE.magenta, power: "Hero's boast", says: 'Your units gain 1 attack this turn and heal 1' },
 ];
-let g;                                    // the battle: { turn, side, land, units, gates, over }
+const LEVELS = ['Gentle', 'Even', 'Fierce'], PRICE = { warrior: 4, spear: 4, archer: 5, rider: 6, ram: 6, unique: 7 }, FAVOUR = 4, ARMY = 12, WAKES = 6, HOLD = 4;
+const tale = side => TALES[g.who[side]] ?? { hero: 'Fafnir', people: 'Fafnir', color: PALETTE.red };
+const owned = side => Object.values(g.own).filter(s => s === side).length;
+let g;                                    // the battle: { turn, side, who, level, land, units, gates, own, gold, favour, hold, boost, woken, over }
 
 function newMap() {
   for (;;) {
@@ -359,17 +381,22 @@ function field(land, goal) {
     const i = open.shift();
     for (const n of NEAR[i]) { const cost = far[i] + (i === goal ? 1 : TERRAIN[land[i]].cost); if (TERRAIN[land[n]].cost < 9 && cost < far[n]) { far[n] = cost; open.push(n); } }
   }
+  for (const h of HEX) if (far[h.i] > 90) far[h.i] = Math.min(...NEAR[h.i].map(n => far[n])) + 1;   // for those who fly or swim
   return far;
 }
-function newBattle() {
+function newBattle(who = [0, 1], level = 1, first = 0) {
   const units = [];
-  for (const side of [0, 1]) for (const [kind, c, r] of MUSTER) { const i = at(c, r); units.push({ id: units.length, side, kind, hp: KIND[kind].hp, at: side ? opposite(i) : i, moved: false, done: false }); }
-  return { turn: 1, side: 0, land: newMap(), units, gates: [GATE_HP, GATE_HP], over: null };
+  for (const side of [0, 1]) for (const [kind, c, r] of [...MUSTER, [TALES[who[side]].unique, 0, 3]]) { const i = at(c, r); units.push({ id: units.length, side, kind, hp: KIND[kind].hp, at: side ? opposite(i) : i, moved: false, done: false }); }
+  return { turn: 1, side: 0, land: newMap(), units, gates: [GATE_HP, GATE_HP], who, level, own: {}, gold: [first ? 3 : 8, (first ? 8 : 3) + (level === 2 ? 3 : 0)], favour: [0, 0], hold: [0, 0], boost: null, woken: false, over: null };
 }
 
 // ---- Rules: moving and fighting ------------------------------------------------------------------
 const unitAt = i => g.units.find(u => u.at === i);
-const nameOf = u => u.kind === 'hero' ? LEGEND[u.side].hero : KIND[u.kind].name;
+const nameOf = u => u.kind === 'hero' ? tale(u.side).hero : KIND[u.kind].name;
+const costFor = (u, i) => { const land = g.land[i], k = KIND[u.kind]; return land === 'gate' ? 99 : k.fly || (k.swims && land === 'water') ? 1 : TERRAIN[land].cost; };
+const paceOf = u => KIND[u.kind].move + (g.boost?.side === u.side ? g.boost.move : 0);
+const beside = (u, i) => g.units.filter(o => o.id !== u.id && o.side === u.side && gap(o.at, i) === 1).length;
+const wet = i => g.land[i] === 'water' || NEAR[i].some(n => g.land[n] === 'water');
 const canAct = u => !u.done && (!u.moved || targets(u, u.at).length > 0);
 // Every hex a unit can walk to, each with the hex before it. Stepping beside an enemy ends the move.
 function reachable(u) {
@@ -381,8 +408,8 @@ function reachable(u) {
     const i = open.shift(), here = found.get(i);
     if (i !== u.at && NEAR[i].some(foe)) continue;
     for (const n of NEAR[i]) {
-      const cost = here.cost + TERRAIN[g.land[n]].cost;
-      if (cost > KIND[u.kind].move || foe(n) || (found.get(n)?.cost ?? 99) <= cost) continue;
+      const cost = here.cost + costFor(u, n);
+      if (cost > paceOf(u) || (foe(n) && !KIND[u.kind].fly) || (found.get(n)?.cost ?? 99) <= cost) continue;
       found.set(n, { cost, from: i }); open.push(n);
     }
   }
@@ -395,7 +422,7 @@ function pathTo(u, goal) { const all = reachable(u), path = []; for (let i = goa
 function targets(u, from) {
   if (u.done) return [];
   const list = g.units.filter(o => o.side !== u.side && gap(from, o.at) <= KIND[u.kind].range);
-  if (gap(from, GATES[1 - u.side]) <= KIND[u.kind].range) list.push({ gate: 1 - u.side, at: GATES[1 - u.side] });
+  if (u.side < 2 && gap(from, GATES[1 - u.side]) <= KIND[u.kind].range) list.push({ gate: 1 - u.side, at: GATES[1 - u.side] });
   return list;
 }
 const damage = (hit, guard) => Math.max(1, Math.round(1.5 * hit * hit / (hit + guard)));
@@ -403,7 +430,7 @@ const damage = (hit, guard) => Math.max(1, Math.round(1.5 * hit * hit / (hit + g
 function forecast(u, foe, from = u.at) {
   const me = KIND[u.kind], far = gap(from, foe.at), vigour = (hp, max) => 0.5 + 0.5 * hp / max;
   const helpers = Math.min(2, g.units.filter(o => o.id !== u.id && o.side === u.side && gap(o.at, foe.at) === 1).length);
-  let hit = me.hit * vigour(u.hp, me.hp) + helpers;
+  let hit = me.hit * vigour(u.hp, me.hp) + helpers + (u.kind === 'knight' ? Math.min(2, beside(u, from)) : 0) + (u.kind === 'crew' && wet(from) ? 1 : 0) + (g.boost?.side === u.side ? g.boost.hit : 0);
   if (me.range > 1 && far === 1) hit *= 0.7;
   if (foe.gate !== undefined) {
     if (u.kind === 'ram') hit = 11 * vigour(u.hp, me.hp) + helpers;
@@ -423,21 +450,36 @@ function forecast(u, foe, from = u.at) {
   return { dealt, left, back, mine: u.hp - back, helpers };
 }
 // Each of these changes g and returns what happened, for the drawing to act out.
-function doMove(u, goal) { const path = pathTo(u, goal); u.at = goal; u.moved = true; return [{ type: 'move', id: u.id, path }]; }
+function doMove(u, goal) { const path = pathTo(u, goal); u.at = goal; u.moved = true; const events = [{ type: 'move', id: u.id, path }];
+  if (g.land[goal] === 'shrine' && u.side < 2 && g.own[goal] !== u.side) { g.own[goal] = u.side; events.push({ type: 'claim', at: goal, side: u.side }); }
+  return events;
+}
+// A unit out of health falls, unless a Valkyrie beside it has her one rescue left.
+function fall(u, by, events) {
+  const saver = g.units.find(o => o.kind === 'valkyrie' && o !== u && !o.spent && o.side === u.side && gap(o.at, u.at) === 1);
+  if (saver) { saver.spent = true; u.hp = 3; events.push({ type: 'heal', id: u.id, hp: 3, saved: true }); return; }
+  g.units = g.units.filter(o => o !== u); events.push({ type: 'fall', id: u.id });
+  if (by < 2) { g.favour[by] += u.kind === 'fafnir' ? 3 : 1; if (u.kind === 'fafnir') g.gold[by] += 10; }
+}
+const routed = () => { for (const side of [0, 1]) if (!g.over && !g.units.some(o => o.side === side)) g.over = { winner: 1 - side, how: 'army' }; };
 function doAttack(u, foe) {
   const f = forecast(u, foe), events = [{ type: 'strike', id: u.id, to: foe.at, foe: foe.id, gate: foe.gate, dealt: f.dealt, left: f.left, far: gap(u.at, foe.at) > 1 }];
   u.done = u.moved = true;
   if (foe.gate !== undefined) { g.gates[foe.gate] = f.left; if (!f.left) g.over = { winner: u.side, how: 'gate' }; return events; }
   foe.hp = f.left;
-  if (!foe.hp) { g.units = g.units.filter(o => o !== foe); events.push({ type: 'fall', id: foe.id }); }
+  if (!foe.hp) fall(foe, u.side, events);
   if (f.back) { u.hp = f.mine; events.push({ type: 'strike', id: foe.id, to: u.at, foe: u.id, dealt: f.back, left: f.mine, far: gap(u.at, foe.at) > 1, reply: true }); }
-  if (!u.hp) { g.units = g.units.filter(o => o !== u); events.push({ type: 'fall', id: u.id }); }
-  for (const side of [0, 1]) if (!g.over && !g.units.some(o => o.side === side)) g.over = { winner: 1 - side, how: 'army' };
+  if (!u.hp) fall(u, foe.side, events);
+  routed();
   return events;
 }
 function endTurn() {
+  const events = []; g.boost = null;
+  if (g.side) { events.push(...dragonTurn()); if (g.over) return events; }
   g.side = 1 - g.side; if (!g.side) g.turn++;
-  const events = [{ type: 'turn', side: g.side, turn: g.turn }];
+  const side = g.side, sites = g.land.filter(l => l === 'shrine').length;
+  events.push({ type: 'turn', side, turn: g.turn }); g.gold[side] += Math.max(1, 2 + owned(side) + (side ? g.level - 1 : 0));
+  g.hold[side] = owned(side) === sites ? g.hold[side] + 1 : 0; if (g.hold[side] >= HOLD) { g.over = { winner: side, how: 'relics' }; return events; }
   for (const u of g.units.filter(o => o.side === g.side)) {
     u.moved = u.done = false;
     if (g.land[u.at] === 'shrine' && u.hp < KIND[u.kind].hp) { u.hp = Math.min(KIND[u.kind].hp, u.hp + HEAL); events.push({ type: 'heal', id: u.id, hp: u.hp }); }
@@ -447,9 +489,34 @@ function endTurn() {
   if (mark) {
     const dealt = Math.min(mark.hp, GATE_ARROW); mark.hp -= dealt;
     events.push({ type: 'arrow', side: g.side, to: mark.at, foe: mark.id, dealt, left: mark.hp });
-    if (!mark.hp) { g.units = g.units.filter(o => o !== mark); events.push({ type: 'fall', id: mark.id }); }
-    if (!g.units.some(o => o.side !== g.side)) g.over = { winner: g.side, how: 'army' };
+    if (!mark.hp) fall(mark, g.side, events);
+    routed();
   }
+  return events;
+}
+// Fafnir wakes on turn six and falls on whoever he can hurt most, both sides alike.
+function dragonTurn() {
+  if (!g.woken) {
+    if (g.turn < WAKES) return []; g.woken = true;
+    const i = [at(6, 0), at(5, 0), at(7, 0), at(4, 0), at(8, 0), at(3, 0)].find(k => !unitAt(k)); if (i === undefined) return [];
+    g.units.push({ id: Math.max(...g.units.map(u => u.id)) + 1, side: 2, kind: 'fafnir', hp: KIND.fafnir.hp, at: i, moved: true, done: true }); return [{ type: 'wake', id: g.units.at(-1).id }];
+  }
+  const f = g.units.find(u => u.side === 2); if (!f) return []; f.moved = f.done = false;
+  let best = null; for (const i of stops(f)) for (const foe of targets(f, i)) { const c = forecast(f, foe, i), v = c.dealt + (c.left ? 0 : 5) - c.back * 0.6; if (!best || v > best.v) best = { v, i, foe }; }
+  if (!best) { const near = i => Math.min(...g.units.filter(u => u.side < 2).map(u => gap(i, u.at))); const i = stops(f).sort((a, b) => near(a) - near(b))[0]; const events = i === f.at ? [] : doMove(f, i); f.done = true; return events; }
+  const events = best.i === f.at ? [] : doMove(f, best.i); events.push(...doAttack(f, best.foe)); return events;
+}
+// Gold buys units, who stand ready beside the gate next turn. Favour, won by felling enemies, buys the legend's power.
+const musterSpot = side => HEX.filter(h => gap(h.i, GATES[side]) <= 2 && TERRAIN[g.land[h.i]].cost < 9 && !unitAt(h.i)).sort((a, b) => gap(a.i, GATES[side]) - gap(b.i, GATES[side]))[0]?.i ?? -1;
+const kindOf = (side, pick) => pick === 'unique' ? tale(side).unique : pick;
+const canRecruit = (side, pick) => g.gold[side] >= PRICE[pick] && musterSpot(side) >= 0 && g.units.filter(u => u.side === side).length < ARMY;
+function recruit(side, pick) { const kind = kindOf(side, pick), u = { id: Math.max(0, ...g.units.map(o => o.id)) + 1, side, kind, hp: KIND[kind].hp, at: musterSpot(side), moved: true, done: true }; g.gold[side] -= PRICE[pick]; g.units.push(u); return [{ type: 'join', id: u.id }]; }
+function usePower(side) {
+  if (g.favour[side] < FAVOUR) return null; g.favour[side] -= FAVOUR; const events = [{ type: 'power', side }], mine = g.units.filter(u => u.side === side);
+  if (g.who[side] === 0) g.boost = { side, move: 1, hit: 1 };
+  if (g.who[side] === 3) g.boost = { side, move: 0, hit: 1 };
+  const heal = [0, 3, 0, 1][g.who[side]]; if (heal) for (const u of mine) if (u.hp < KIND[u.kind].hp) { u.hp = Math.min(KIND[u.kind].hp, u.hp + heal); events.push({ type: 'heal', id: u.id, hp: u.hp, quick: true }); }
+  if (g.who[side] === 2) { const foe = g.units.filter(u => u.side !== side).sort((a, b) => b.hp - a.hp || a.id - b.id)[0]; if (foe) { const dealt = Math.min(8, foe.hp); foe.hp -= dealt; events.push({ type: 'bolt', to: foe.at, foe: foe.id, dealt, left: foe.hp }); if (!foe.hp) fall(foe, side, events); routed(); } }
   return events;
 }
 
@@ -465,6 +532,7 @@ function think(u, roads) {
     let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) + land.guard * 0.7;
     if (road[i] < pack - 2.5) place -= (pack - 2.5 - road[i]) * 0.9;            // don't outrun the others
     if (raiders.length && u.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
+    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
     if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - u.hp) * 0.9 + 0.4;
     const risk = foes.reduce((sum, o) => sum + (gap(i, o.at) <= KIND[o.kind].move + KIND[o.kind].range - 1 ? KIND[o.kind].hit : 0), 0);
     place -= risk * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - 0.5 * u.hp / me.hp);
@@ -472,7 +540,7 @@ function think(u, roads) {
       let score = place;
       if (foe) {
         const f = forecast(u, foe, i);
-        if (foe.gate !== undefined) score += f.dealt * 0.9 + (f.left ? 0 : 100);
+        if (foe.gate !== undefined) score += f.dealt * 1.5 + (f.left ? 0 : 100);
         else score += f.dealt * (KIND[foe.kind].worth / 5) + (f.left ? 0 : KIND[foe.kind].worth) - f.back * 0.7 - (f.mine ? 0 : me.worth * 1.2);
         score += 1;
       }
@@ -488,12 +556,66 @@ function nextOrder(roads) {
   const blows = plans.filter(p => p.foe).sort((a, b) => b.score - a.score);
   return blows[0] ?? plans.sort((a, b) => roads[g.side][a.u.at] - roads[g.side][b.u.at])[0];
 }
+// What the computer does before moving, and once everyone has moved.
+function spend() {
+  const side = g.side, mine = g.units.filter(u => u.side === side), hurt = mine.reduce((sum, u) => sum + KIND[u.kind].hp - u.hp, 0);
+  if (g.favour[side] >= FAVOUR && !g.boost && mine.some(u => !u.moved) && (g.who[side] !== 1 || hurt > 9)) return usePower(side);
+  if (mine.some(u => !u.moved)) return null;
+  const count = kind => mine.filter(u => u.kind === kind).length, want = !count('ram') ? 'ram' : !count(tale(side).unique) ? 'unique' : ['warrior', 'archer', 'spear', 'rider'].sort((a, b) => count(a) - count(b))[0];
+  return canRecruit(side, want) ? recruit(side, want) : null;
+}
 function carryOut({ u, goal, foe }) {
   const events = goal === u.at ? [] : doMove(u, goal);
   if (foe) events.push(...doAttack(u, foe));
   u.done = u.moved = true;
   return events;
 }
+
+// ---- Glow, music and slow motion -----------------------------------------------------------------
+let composer = null, slow = 0;
+function buildGlow(strength = 0.42, threshold = 0.72) {      // dark themes only: in a light one bloom washes everything out
+  if (!DARK) return;
+  composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 }));
+  const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), strength, 0.5, threshold), size = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => size(w / 2, h / 2);   // soft anyway, so half the size
+  composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new THREE.OutputPass());
+}
+function fitPixels() {                       // a big window on a dense screen draws at a little less than full density
+  const ratio = Math.min(devicePixelRatio, 2, Math.max(0.75, Math.sqrt(4.2e6 / (innerWidth * innerHeight)))); renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio); composer?.setSize(innerWidth, innerHeight);
+}
+const shadows = moving => { renderer.shadowMap.autoUpdate = false; if (moving) renderer.shadowMap.needsUpdate = true; };
+// A quiet score made as it plays: a drone, a plucked harp wandering a mode, a drum when things are tense.
+const score_ = { bus: null, next: 0, beat: 0, at: 4 };
+function pluck(t, freq, length, volume, type = 'triangle') { const o = _audio.createOscillator(), v = _audio.createGain(); o.type = type; o.frequency.value = freq; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(volume, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + length); o.connect(v).connect(score_.bus); o.start(t); o.stop(t + length); }
+function music(root, mode, tense, on) {
+  if (!_audio || _audio.state !== 'running') return;
+  if (!score_.bus) { const bus = score_.bus = _audio.createGain(), echo = _audio.createDelay(1), back = _audio.createGain(); echo.delayTime.value = 0.42; back.gain.value = 0.34; bus.gain.value = 0; bus.connect(_audio.destination); bus.connect(echo); echo.connect(back).connect(echo); back.connect(_audio.destination); }
+  score_.bus.gain.setTargetAtTime(_muted || !on ? 0 : 0.5, _audio.currentTime, 0.25); if (_muted || !on) { score_.next = 0; return; }
+  const now = _audio.currentTime, pulse = tense ? 0.29 : 0.4; if (score_.next < now) score_.next = now + 0.05;
+  while (score_.next < now + 0.15) {
+    const t = score_.next, b = score_.beat++, note = k => root * 2 ** (Math.floor(k / mode.length) + mode[((k % mode.length) + mode.length) % mode.length] / 12), low = [0, 0, 3, 4][(b >> 4) % 4];
+    if (b % 16 === 0) { pluck(t, note(low) / 2, pulse * 17, 0.1, 'sine'); pluck(t, note(low + 4) / 2, pulse * 17, 0.045, 'sine'); }
+    if (Math.random() < (b % 4 === 0 ? 0.85 : b % 2 ? 0.22 : 0.5)) { score_.at = clamp(score_.at + Math.round((Math.random() - 0.5) * 5), 0, 11); pluck(t, note(score_.at + (b % 16 === 0 ? 0 : low % 2)), 1.3, 0.055); }
+    if (tense && b % 8 % 3 === 0) { const o = _audio.createOscillator(), v = _audio.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.16); v.gain.setValueAtTime(0.16, t); v.gain.exponentialRampToValueAtTime(0.0001, t + 0.2); o.connect(v).connect(score_.bus); o.start(t); o.stop(t + 0.2); }
+    score_.next += pulse;
+  }
+}
+// Draw many still parts as few: everything under a group that shares a material becomes one mesh.
+function fuse(group, keep = new Set()) {
+  group.updateMatrixWorld(true); const home = group.matrixWorld.clone().invert(), sorts = new Map(), gone = [];
+  (function walk(o) { for (const c of o.children) { if (keep.has(c)) continue; if (c.isMesh && !c.isInstancedMesh && c.visible) { const key = `${c.material.uuid}${c.castShadow}`; if (!sorts.has(key)) sorts.set(key, []); sorts.get(key).push(c); gone.push(c); } walk(c); } })(group);
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Matrix4(), nm = new THREE.Matrix3(), made = [];
+  for (const meshes of sorts.values()) {
+    const total = meshes.reduce((sum, c) => sum + (c.geometry.index ?? c.geometry.attributes.position).count, 0), at_ = new Float32Array(total * 3), up = new Float32Array(total * 3), uv = new Float32Array(total * 2); let k = 0;
+    for (const c of meshes) {
+      const { position, normal, uv: tex } = c.geometry.attributes, index = c.geometry.index, count = (index ?? position).count; m.multiplyMatrices(home, c.matrixWorld); nm.getNormalMatrix(m); const flip = m.determinant() < 0;
+      for (let i = 0; i < count; i++) { const j = flip ? i - i % 3 + 2 - i % 3 : i, a = index ? index.getX(j) : j; v.fromBufferAttribute(position, a).applyMatrix4(m).toArray(at_, k * 3); n.fromBufferAttribute(normal, a).applyMatrix3(nm).normalize().toArray(up, k * 3); if (tex) { uv[k * 2] = tex.getX(a); uv[k * 2 + 1] = tex.getY(a); } k++; }
+    }
+    const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(at_, 3)); e.setAttribute('normal', new THREE.BufferAttribute(up, 3)); e.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const mesh = new THREE.Mesh(e, meshes[0].material); mesh.castShadow = meshes[0].castShadow; mesh.receiveShadow = true; mesh.userData.fused = true; made.push(mesh);
+  }
+  for (const c of gone) c.removeFromParent(); group.add(...made); return group;
+}
+const scrap = group => { scene.remove(group); group.traverse(o => { if (o.userData.fused) o.geometry.dispose(); }); };
 
 // ---- Building: the land --------------------------------------------------------------------------
 const chance = i => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
@@ -508,7 +630,8 @@ function put(parent, geometry, material, x = 0, y = 0, z = 0, shadow = true) {
 const solid = (parent, geometry, material, x, y, z, sx, sy = sx, sz = sx) => { const m = put(parent, geometry, material, x, y, z); m.scale.set(sx, sy, sz); return m; };
 const TOP = { plain: 0, forest: 0, hill: 0.32, peak: 0.1, water: -0.3, shrine: 0.06, gate: 0.12 };
 const heightAt = i => TOP[g.land[i]];
-let G, M, landGroup, waves = [], flags = [], cursorMesh, glowPool = [], readyRings = [], embers, motes, dragonBeast, arrow;
+let relics = new Map();
+let G, M, landGroup, waves = [], flags = [], cursorMesh, glowPool = [], readyRings = [], embers, motes, dragonBeast, arrow, bolt;
 function materials() {
   M = {
     plain: matte(dusky(PALETTE.green, 0.34)), forest: matte(dusky(PALETTE.green, 0.25)), hill: matte(dusky(mix(PALETTE.yellow, PALETTE.green, 0.45), 0.38)), peak: matte(dusky(PALETTE.muted, 0.7)),
@@ -519,8 +642,9 @@ function materials() {
     gold: new THREE.MeshStandardMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.1), roughness: 0.3, metalness: 0.4, emissive: PALETTE.yellow, emissiveIntensity: 0.25 }),
     steel: new THREE.MeshStandardMaterial({ color: mix(PALETTE.foreground, '#ffffff', 0.55), roughness: 0.35, metalness: 0.3 }), skin: matte(mix(mix(PALETTE.orange, '#ffffff', 0.55), PALETTE.yellow, 0.15), { flatShading: false }),
     dark: matte(mix(PALETTE.background, '#000000', DARK ? 0.35 : 0.6)), horse: matte(mix(PALETTE.orange, '#000000', 0.55)), grey: matte(mix(PALETTE.foreground, '#ffffff', 0.45)),
+    sail: matte(mix(PALETTE.red, PALETTE.yellow, 0.4), { side: THREE.DoubleSide }), down: matte(mix(PALETTE.foreground, '#ffffff', 0.7), { side: THREE.DoubleSide }),
     lamp: glowing(mix(PALETTE.yellow, PALETTE.orange, 0.3)),
-    cloth: LEGEND.map(l => matte(l.color, { emissive: l.color, emissiveIntensity: 0.16, side: THREE.DoubleSide })), trim: [matte(mix(PALETTE.orange, '#000000', 0.45)), matte(mix(PALETTE.blue, '#ffffff', 0.5))],
+    cloth: [...TALES, { color: PALETTE.red }].map(l => matte(l.color, { emissive: l.color, emissiveIntensity: 0.16, side: THREE.DoubleSide })), trim: [mix(PALETTE.orange, '#000000', 0.45), mix(PALETTE.blue, '#ffffff', 0.5), mix(PALETTE.red, '#000000', 0.25), mix(PALETTE.magenta, '#000000', 0.5)].map(c => matte(c)), thatch: matte(dusky(PALETTE.yellow, 0.6)), marble: matte(mix(PALETTE.foreground, '#ffffff', 0.6)), relic: new THREE.MeshStandardMaterial({ color: PALETTE.magenta, emissive: PALETTE.magenta, emissiveIntensity: 0.7, roughness: 0.2 }),
     ripple: new THREE.MeshBasicMaterial({ color: mix(PALETTE.blue, '#ffffff', 0.3), transparent: true, opacity: 0.45 }),
   };
   const flat = geometry => geometry.rotateX(-Math.PI / 2);
@@ -532,6 +656,7 @@ function materials() {
     cone: new THREE.ConeGeometry(1, 1, 7), ball: new THREE.IcosahedronGeometry(1, 1), smooth: new THREE.SphereGeometry(1, 16, 12), box: new THREE.BoxGeometry(1, 1, 1), rod: new THREE.CylinderGeometry(1, 1, 1, 10), disc: new THREE.CylinderGeometry(0.5, 0.56, 0.12, 28), stone: new THREE.DodecahedronGeometry(1, 0),
     robe: new THREE.LatheGeometry([[0, 0], [0.3, 0], [0.27, 0.12], [0.19, 0.42], [0.22, 0.56], [0.12, 0.66], [0, 0.68]].map(p => new THREE.Vector2(...p)), 14),
     helm: new THREE.SphereGeometry(0.165, 14, 8, 0, TAU, 0, Math.PI / 2), cape: new THREE.CylinderGeometry(0.17, 0.33, 0.62, 10, 1, true, Math.PI * 0.6, Math.PI * 0.8), bow: new THREE.TorusGeometry(0.3, 0.025, 6, 18, Math.PI * 1.1),
+    wing: new THREE.ShapeGeometry(shape([[0, 0], [1.6, 2.7], [4.6, 2.2], [3.7, 0.9], [2.9, 1], [2.3, -0.1], [1.3, 0.3]])), feather: new THREE.ShapeGeometry(shape([[0, 0], [0.12, 0.3], [0.5, 0.42], [0.42, 0.2], [0.34, 0.12], [0.24, -0.04]])),
     kite: prism([[-0.16, 0.2], [0.16, 0.2], [0.15, -0.02], [0, -0.26], [-0.15, -0.02]], 0.05), turf: prism([[-0.62, 0], [0.62, 0], [0, 0.72]], 1.3), tent: prism([[-0.36, 0], [0.36, 0], [0, 0.34]], 0.8),
   };
 }
@@ -539,8 +664,8 @@ function pine(parent, x, z, s, material) { solid(parent, G.rod, M.bark, x, 0.12 
 function oak(parent, x, z, s, material) { solid(parent, G.rod, M.bark, x, 0.2 * s, z, 0.05 * s, 0.4 * s, 0.05 * s); solid(parent, G.ball, material, x, 0.56 * s, z, 0.29 * s, 0.31 * s, 0.29 * s); }
 function banner(parent, side, x, y, z, s = 1) { solid(parent, G.rod, M.wood, x, y + 0.35 * s, z, 0.02, 0.8 * s, 0.02); flags.push(solid(parent, G.box, M.cloth[side], x + 0.17 * s, y + 0.6 * s, z, 0.32 * s, 0.22 * s, 0.02)); }
 function drawLand() {
-  if (landGroup) scene.remove(landGroup);
-  landGroup = new THREE.Group(); scene.add(landGroup); waves = []; flags = [];
+  if (landGroup) scrap(landGroup);
+  landGroup = new THREE.Group(); scene.add(landGroup); waves = []; flags = []; relics = new Map();
   for (const h of HEX) {
     const kind = g.land[h.i], tile = new THREE.Group(); tile.position.set(h.x, TOP[kind], h.z); landGroup.add(tile);
     put(tile, G.tile, M[kind], 0, 0, 0, false);
@@ -549,17 +674,24 @@ function drawLand() {
     if (kind === 'hill') for (let k = 0; k < 3; k++) { const a = n(k) * TAU; solid(tile, G.stone, M.rock, Math.cos(a) * 0.62, 0.03, Math.sin(a) * 0.62, 0.1 + n(k + 4) * 0.09); }
     if (kind === 'peak') { solid(tile, G.cone, M.rock, 0, 0.75, 0, 0.75, 1.6, 0.7).rotation.y = n(1) * 6; solid(tile, G.cone, M.snow, 0, 1.3, 0, 0.3, 0.6, 0.28).rotation.y = n(1) * 6; solid(tile, G.cone, M.rock, 0.42, 0.35, 0.3, 0.38, 0.8, 0.36); solid(tile, G.cone, M.rock, -0.42, 0.3, 0.28, 0.34, 0.7, 0.3); }
     if (kind === 'water') for (let k = 0; k < 3; k++) { const r = put(tile, G.ripple, M.ripple, n(k) * 0.8 - 0.4, 0.02, n(k + 3) * 0.8 - 0.4, false); r.rotation.y = n(k + 6) * 0.8 + 0.6; waves.push(r); }
+    if (kind === 'shrine') { const r = solid(tile, G.stone, M.relic, 0, 1.5, 0, 0.17, 0.26, 0.17); r.castShadow = false; relics.set(h.i, r); }
     if (kind === 'shrine') for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * TAU; solid(tile, G.box, M.stone, Math.sin(a) * 0.72, 0.3, Math.cos(a) * 0.72, 0.2, 0.55 + n(k) * 0.25, 0.12).rotation.y = a; }
     if (kind === 'plain' && n(5) < 0.4) for (let k = 0; k < 3; k++) solid(tile, G.cone, M.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
-    if (kind === 'gate') (h.x < 0 ? longhall : castle)(tile);
+    if (kind === 'gate') { const side = h.x < 0 ? 0 : 1; [longhall, castle, temple, longhall][g.who[side]](tile, g.who[side]); }
   }
+  fuse(landGroup, new Set([...waves, ...flags, ...relics.values()]));
 }
-function longhall(tile) {                    // Midgard: a turf-roofed hall behind a stake wall
-  solid(tile, G.box, M.wood, 0, 0.25, 0, 0.95, 0.5, 1.15); put(tile, G.turf, M.leaf[0], 0, 0.45, -0.65);
+function temple(tile, t) {                   // Olympus: a columned temple
+  for (let k = 0; k < 3; k++) solid(tile, G.box, M.marble, 0, 0.05 + k * 0.09, 0, 1.35 - k * 0.12, 0.09, 1.35 - k * 0.12); solid(tile, G.box, M.lamp, 0, 0.55, 0, 0.45, 0.6, 0.6);
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) for (const z of [-0.45, 0.45]) solid(tile, G.rod, M.marble, x, 0.6, z, 0.06, 0.72, 0.06);
+  solid(tile, G.box, M.marble, 0, 1, 0, 1.15, 0.1, 1.15); const roof = put(tile, G.turf, M.cloth[t], 0, 1.04, -0.6); roof.scale.set(0.95, 0.55, 0.92); banner(tile, t, 0, 1.35, 0, 0.8);
+}
+function longhall(tile, t) {                 // Midgard under turf, Heorot under thatch, behind a stake wall
+  solid(tile, G.box, M.wood, 0, 0.25, 0, 0.95, 0.5, 1.15); put(tile, G.turf, t ? M.thatch : M.leaf[0], 0, 0.45, -0.65);
   for (const s of [-1, 1]) solid(tile, G.box, M.wood, s * 0.13, 1.2, 0.66, 0.07, 0.45, 0.07).rotation.z = -s * 0.6;
   solid(tile, G.box, M.lamp, 0, 0.2, 0.58, 0.24, 0.38, 0.03);
   for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; if (Math.sin(a) < 0.85) solid(tile, G.rod, M.wood, Math.cos(a) * 0.82, 0.2, Math.sin(a) * 0.82, 0.045, 0.5, 0.045); }
-  banner(tile, 0, -0.55, 0.9, -0.4, 1.2);
+  banner(tile, t, -0.55, 0.9, -0.4, 1.2);
 }
 function castle(tile) {                      // Camelot: towers with blue roofs
   const tower = (x, z, r, h) => { solid(tile, G.rod, M.stone, x, h / 2, z, r, h, r); solid(tile, G.rod, M.stone, x, h, z, r * 1.2, 0.09, r * 1.2); solid(tile, G.cone, M.cloth[1], x, h + r * 1.3, z, r * 1.25, r * 2.5, r * 1.25); };
@@ -584,12 +716,13 @@ function surroundings() {
   for (let i = 0; i < 13; i++) { const x = (i - 6) * 4.4, z = -15 - chance(i) * 4, s = 3 + chance(i + 5) * 2.6; solid(rim, G.cone, slope, x, s * 0.5 - 0.7, z, s * 0.9, s * 1.5, s * 0.8).rotation.y = i; solid(rim, G.cone, cap, x, s * 0.98 - 0.7, z, s * 0.32, s * 0.55, s * 0.29).rotation.y = i; }
   const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 9), M.gold, 160);
   for (let i = 0; i < 160; i++) { const t = chance(i) * TAU, d = Math.sqrt(chance(i + 30)) * 2.3; o.position.set(-1 + Math.cos(t) * d, -0.35 + (1 - d / 2.3) * 0.5, -9.7 + Math.sin(t) * d * 0.7); o.rotation.set(chance(i + 60) - 0.5, 0, chance(i + 80) - 0.5); o.updateMatrix(); coins.setMatrixAt(i, o.matrix); }
-  scene.add(coins); dragonBeast = dragon(-1, 0.1, -9.8, 0.42, dusky(PALETTE.green, 0.6));
+  scene.add(coins); dragonBeast = dragon(scene, -1, 0.1, -9.8, 0.42, dusky(PALETTE.red, 0.6));
+  fuse(rim); fuse(dragonBeast);
   const up = new Float32Array(140 * 3); for (let i = 0; i < 140; i++) up.set([(chance(i) - 0.5) * 30, 0.5 + chance(i + 200) * 4, (chance(i + 400) - 0.5) * 20], i * 3);
   const dust = new THREE.BufferGeometry(); dust.setAttribute('position', new THREE.BufferAttribute(up, 3)); motes = new THREE.Points(dust, new THREE.PointsMaterial({ color: PALETTE.yellow, size: 0.055, transparent: true, opacity: DARK ? 0.6 : 0.3 })); scene.add(motes);
 }
-function dragon(x, y, z, size, color) {      // Fafnir, as he lies in Four Legends Pinball
-  const beast = new THREE.Group(); beast.position.set(x, y, z); beast.scale.setScalar(size); beast.rotation.y = -0.3; scene.add(beast);
+function dragon(parent, x, y, z, size, color) {      // Fafnir, as he lies in Four Legends Pinball
+  const beast = new THREE.Group(); beast.position.set(x, y, z); beast.scale.setScalar(size); beast.rotation.y = -0.3; parent.add(beast);
   const hide = matte(color), spine = matte(mix(color, '#000000', 0.5)), thorn = new THREE.ConeGeometry(0.22, 0.8, 4), N = 60, point = new THREE.Vector3();
   const path = new THREE.CatmullRomCurve3([[4.8, 0.2, 2.6], [1.5, 0.3, 4.4], [-3, 0.4, 3], [-4, 0.5, -0.8], [-1.4, 0.7, -3.6], [2.4, 0.9, -2.8], [3.4, 1.1, 0], [1.8, 1.4, 1.9], [0.2, 1.5, 2.6]].map(p => new THREE.Vector3(...p)));
   for (let i = 0; i < N; i++) { const t = i / (N - 1), w = t < 0.62 ? lerp(0.12, 1, t / 0.62) : lerp(1, 0.6, (t - 0.62) / 0.38); path.getPointAt(t, point); solid(beast, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 8) solid(beast, thorn, spine, point.x, point.y + w * 1.08, point.z, 0.5 + w * 0.6); }
@@ -599,25 +732,40 @@ function dragon(x, y, z, size, color) {      // Fafnir, as he lies in Four Legen
 }
 
 // ---- Building: the armies ------------------------------------------------------------------------
-// The Norse have round shields and horned helms; Arthur's have kite shields and plumes.
+function wyrm(body) {                         // Fafnir awake: coiled, neck reared, wings up
+  const point = new THREE.Vector3(), hide = matte(mix(PALETTE.red, PALETTE.background, 0.12)), spine = matte(mix(PALETTE.red, '#000000', 0.6));
+  const path = new THREE.CatmullRomCurve3([[1, 0.1, 0.35], [0.6, 0.16, -0.4], [-0.35, 0.22, -0.45], [-0.75, 0.26, 0.1], [-0.3, 0.32, 0.45], [0.3, 0.45, 0.3], [0.3, 0.85, -0.05], [0.02, 1.25, -0.08], [0, 1.4, 0.28]].map(p => new THREE.Vector3(...p)));
+  for (let i = 0; i < 50; i++) { const k = i / 49, w = k < 0.6 ? lerp(0.05, 0.3, k / 0.6) : lerp(0.3, 0.17, (k - 0.6) / 0.4); path.getPointAt(k, point); solid(body, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 6) solid(body, G.cone, spine, point.x, point.y + w, point.z - 0.05, 0.06, 0.24, 0.06); }
+  const head = new THREE.Group(); head.position.copy(point); head.scale.setScalar(0.46); body.add(head); solid(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85); solid(head, G.rod, hide, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
+  for (const e of [-1, 1]) { solid(head, G.smooth, M.lamp, e * 0.42, 0.32, 0.5, 0.18); solid(head, G.cone, spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1; const w = put(body, G.wing, M.sail, e * 0.2, 0.75, -0.2); w.scale.set(e * 0.3, 0.36, 0.3); w.rotation.y = e * 0.35; }
+}
+// Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps.
 function figure(u) {
-  const body = new THREE.Group(), side = u.side, cloth = M.cloth[side], trim = M.trim[side];
+  const body = new THREE.Group(); if (u.kind === 'fafnir') { wyrm(body); return body; }
+  const side = g.who[u.side], cloth = M.cloth[side], trim = M.trim[side];
+  const wings = (p, y, k) => { for (const e of [-1, 1]) { const w = put(p, G.feather, M.down, e * 0.1, y, -0.12); w.scale.set(e * k, k, k); w.rotation.y = e * 0.5; } };
   const man = (x, y, z, k = 1) => {
     const p = new THREE.Group(); p.position.set(x, y, z); p.scale.setScalar(k); body.add(p);
     put(p, G.robe, cloth); solid(p, G.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235); solid(p, G.smooth, M.skin, 0, 0.8, 0, 0.145); put(p, G.helm, M.steel, 0, 0.82, 0);
-    if (side) solid(p, G.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
-    else for (const e of [-1, 1]) solid(p, G.cone, M.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
+    if (side === 1) solid(p, G.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
+    if (side === 2) { solid(p, G.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36); solid(p, G.box, M.gold, 0, 0.86, 0.15, 0.24, 0.05, 0.05); }
+    if (side === 3) { solid(p, G.rod, M.horse, 0, 0.84, 0, 0.185, 0.07, 0.185); solid(p, G.cone, M.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09); }
+    if (!side) for (const e of [-1, 1]) solid(p, G.cone, M.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
     return p;
   };
-  const shield = (p, x, y, z, k = 1) => { if (side) return solid(p, G.kite, trim, x, y, z, k); solid(p, G.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2; solid(p, G.smooth, M.gold, x, y, z + 0.04, 0.06 * k); };
+  const shield = (p, x, y, z, k = 1) => { if (side === 1) return solid(p, G.kite, trim, x, y, z, k); solid(p, G.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2; solid(p, G.smooth, M.gold, x, y, z + 0.04, 0.06 * k); };
   const sword = (p, x, y, z, k = 1) => { const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.z = -0.35; p.add(w); solid(w, G.box, M.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025); solid(w, G.box, M.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05); solid(w, G.rod, M.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k); };
   const spear = (p, x, y, z, long = 1.25) => { solid(p, G.rod, M.wood, x, y + long / 2, z, 0.022, long, 0.022); solid(p, G.cone, M.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03); };
   if (u.kind === 'hero') { const p = man(0, 0, 0, 1.22); put(p, G.cape, M.gold, 0, 0.34, -0.03); sword(p, 0.3, 0.42, 0.08, 1.35); shield(p, -0.24, 0.42, 0.17); solid(p, G.rod, M.gold, 0, 0.87, 0, 0.175, 0.05, 0.175); }
-  if (u.kind === 'warrior') { const p = man(0, 0, 0); shield(p, -0.2, 0.4, 0.2, 1.1); if (side) sword(p, 0.3, 0.4, 0.05, 1.1); else { solid(p, G.rod, M.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025); solid(p, G.box, M.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03); } }
+  if (u.kind === 'warrior') { const p = man(0, 0, 0); shield(p, -0.2, 0.4, 0.2, 1.1); if (side % 3) sword(p, 0.3, 0.4, 0.05, 1.1); else { solid(p, G.rod, M.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025); solid(p, G.box, M.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03); } }
   if (u.kind === 'spear') { const p = man(0, 0, 0); spear(p, 0.3, 0.05, 0.05); shield(p, -0.1, 0.38, 0.24, 1.35); }
   if (u.kind === 'archer') { const p = man(0, 0, 0, 0.94); put(p, G.bow, M.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55; solid(p, G.rod, M.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008); solid(p, G.rod, M.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3; }
-  if (u.kind === 'rider') {
-    const coat = side ? M.grey : M.horse; solid(body, G.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4); solid(body, G.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6; solid(body, G.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
+  if (u.kind === 'valkyrie') { const p = man(0, 0.06, 0); wings(p, 0.45, 1.15); spear(p, 0.3, 0.05, 0.05); shield(p, -0.22, 0.42, 0.18); }
+  if (u.kind === 'knight') { const p = man(0, 0, 0, 1.08); put(p, G.cape, trim, 0, 0.34, -0.03); shield(p, -0.16, 0.42, 0.24, 1.6); sword(p, 0.32, 0.42, 0.06, 1.25); }
+  if (u.kind === 'crew') { const hull = solid(body, G.smooth, M.wood, 0, 0.16, 0, 0.32, 0.2, 0.62); hull.castShadow = true; for (const e of [-1, 1]) { solid(body, G.cone, M.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35; for (const z of [-0.25, 0.05, 0.35]) solid(body, G.rod, z ? cloth : M.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2; } const p = man(0, 0.22, -0.05, 0.85); spear(p, 0.3, 0.05, 0.05); shield(p, -0.22, 0.42, 0.18); }
+  if (u.kind === 'rider' || u.kind === 'pegasus') {
+    if (u.kind === 'pegasus') wings(body, 0.5, 1.5);
+    const coat = u.kind === 'pegasus' || side === 1 ? M.grey : M.horse; solid(body, G.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4); solid(body, G.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6; solid(body, G.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
     for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) solid(body, G.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
     solid(body, G.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36); solid(body, G.cone, M.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
     const p = man(0, 0.48, -0.05, 0.72); spear(p, 0.3, -0.05, 0.1, 1.2); shield(p, -0.24, 0.4, 0.15);
@@ -633,21 +781,21 @@ const FIGURE = 1.38;
 const views = new Map(), gateViews = [];     // what is on screen for each unit: it lags g while blows are acted out
 const ICON = {
   hero: 'M2 13h12v2H2zM2 11 1 4l4 3 3-6 3 6 4-3-1 7z', warrior: 'M7 1h2l1 2v7H6V3zM3 10h10v2H9v3H7v-3H3z', spear: 'M8 0l3 5-2 1v10H7V6L5 5z',
-  archer: 'M4 1c8 2 8 12 0 14l1-2c4-2 4-8 0-10zM1 7h10V5l4 3-4 3V9H1z', rider: 'M4 15V9L1 8l5-6 2-2 1 2c4 1 5 5 5 13z', ram: 'M1 6h9V3l5 5-5 5v-3H1z', gate: 'M1 1h3v2h2V1h4v2h2V1h3v14h-5v-4a2 2 0 0 0-4 0v4H1z',
+  archer: 'M4 1c8 2 8 12 0 14l1-2c4-2 4-8 0-10zM1 7h10V5l4 3-4 3V9H1z', rider: 'M4 15V9L1 8l5-6 2-2 1 2c4 1 5 5 5 13z', ram: 'M1 6h9V3l5 5-5 5v-3H1z', valkyrie: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z', pegasus: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z', knight: 'M2 1h12v7c0 4-3 6-6 7-3-1-6-3-6-7zM7 3v3H4v2h3v4h2V8h3V6H9V3z', crew: 'M0 9h16l-3 5H3zM7 1h2v7H7zM9 2l5 5H9z', fafnir: 'M1 9l3-7 2 3 2-5 2 5 2-3 3 7-4 6H5z', gate: 'M1 1h3v2h2V1h4v2h2V1h3v14h-5v-4a2 2 0 0 0-4 0v4H1z',
 };
-function tag(className, kind) { const el = document.createElement('div'); el.className = `tag ${className}`; el.innerHTML = `<svg viewBox="0 0 16 16"><path d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`; $('tags').append(el); return el; }
+function tag(className, kind, color) { const el = document.createElement('div'); el.className = `tag ${className}`; el.style.setProperty('--side', color); el.innerHTML = `<svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`; $('tags').append(el); return el; }
 function showHp(view) { view.tag.querySelector('b').textContent = view.hp; view.tag.querySelector('u').style.width = `${view.hp / view.max * 100}%`; }
 function addView(u) {
-  const group = new THREE.Group(), body = figure(u), h = HEX[u.at], face = u.side ? -0.75 : 0.75; group.position.set(h.x, heightAt(u.at), h.z); body.position.y = 0.12; body.rotation.y = face; body.scale.setScalar(FIGURE);
-  put(group, G.disc, M.cloth[u.side], 0, 0.06, 0); group.add(body); scene.add(group);
-  const view = { group, body, side: u.side, hp: u.hp, max: KIND[u.kind].hp, tag: tag(u.side ? 'them' : 'us', u.kind), jolt: 0, face };
+  const group = new THREE.Group(), body = fuse(figure(u)), h = HEX[u.at], face = u.side ? -0.75 : 0.75; group.position.set(h.x, heightAt(u.at), h.z); body.position.y = 0.12; body.rotation.y = face; body.scale.setScalar(FIGURE); if (u.side === 2) body.rotation.y = 0;
+  put(group, G.disc, M.cloth[u.side > 1 ? 4 : g.who[u.side]], 0, 0.06, 0); group.add(body); scene.add(group);
+  const view = { group, body, side: u.side, hp: u.hp, max: KIND[u.kind].hp, tag: tag(u.side ? 'them' : 'us', u.kind, tale(u.side).color), jolt: 0, face };
   views.set(u.id, view); showHp(view);
 }
-function dropView(id) { const v = views.get(id); if (!v) return; scene.remove(v.group); v.tag.remove(); views.delete(id); }
+function dropView(id) { const v = views.get(id); if (!v) return; scrap(v.group); v.tag.remove(); views.delete(id); }
 function syncViews() {
   for (const id of [...views.keys()]) dropView(id);
-  g.units.forEach(addView);
-  GATES.forEach((i, side) => { gateViews[side] ??= { side, max: GATE_HP, tag: tag(`gate ${side ? 'them' : 'us'}`, 'gate'), spot: new THREE.Vector3(HEX[i].x, 0, HEX[i].z) }; gateViews[side].hp = g.gates[side]; showHp(gateViews[side]); });
+  g.units.forEach(addView); dragonBeast.visible = !g.woken;
+  GATES.forEach((i, side) => { gateViews[side]?.tag.remove(); gateViews[side] = { side, max: GATE_HP, tag: tag(`gate ${side ? 'them' : 'us'}`, 'gate', tale(side).color), spot: new THREE.Vector3(HEX[i].x, 0, HEX[i].z) }; gateViews[side].hp = g.gates[side]; showHp(gateViews[side]); });
 }
 const SPARKS = 180, sparkAt = new Float32Array(SPARKS * 3).fill(-50), sparkTint = new Float32Array(SPARKS * 3), sparks = Array.from({ length: SPARKS }, () => ({ life: 0, v: new THREE.Vector3() }));
 let sparkNext = 0;
@@ -664,15 +812,21 @@ function build() {
   M.mark = { move: [wash(bright(PALETTE.accent), 0.3), wash(bright(PALETTE.accent), 0.75)], hit: [wash(PALETTE.red, 0.45), wash(bright(PALETTE.red), 1)], threat: [wash(PALETTE.red, 0.24), wash(PALETTE.red, 0.4)] };
   for (const h of HEX) { const o = new THREE.Group(); o.visible = false; o.position.set(h.x, 0, h.z); scene.add(o); glowPool.push(o); put(o, G.fill, M.mark.move[0], 0, 0, 0, false); put(o, G.ring, M.mark.move[1], 0, 0.004, 0, false); }
   cursorMesh = put(scene, G.aim, new THREE.MeshBasicMaterial({ color: bright(PALETTE.yellow), transparent: true, depthTest: false }), 0, 0, 0, false); cursorMesh.renderOrder = 5;
-  for (let i = 0; i < MUSTER.length; i++) { const r = put(scene, G.halo, glowing(bright(PALETTE.yellow)), 0, 0, 0, false); r.visible = false; readyRings.push(r); }
+  for (let i = 0; i < ARMY; i++) { const r = put(scene, G.halo, glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0, 0, false); r.visible = false; readyRings.push(r); }
   const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(sparkAt, 3)); e.setAttribute('color', new THREE.BufferAttribute(sparkTint, 3)); embers = new THREE.Points(e, new THREE.PointsMaterial({ size: 0.13, vertexColors: true })); embers.frustumCulled = false; scene.add(embers);
   arrow = new THREE.Group(); solid(arrow, G.rod, M.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2; solid(arrow, G.cone, M.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2; arrow.visible = false; scene.add(arrow);
+  bolt = new THREE.Group(); const flash = new THREE.MeshBasicMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.5) }); for (let k = 0; k < 7; k++) { const b = solid(bolt, G.box, flash, (k % 2 ? 0.22 : -0.22), 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12); b.rotation.z = k % 2 ? 0.38 : -0.38; } bolt.visible = false; scene.add(bolt);
+  buildGlow(); $('recruit').onclick = () => { shop = !shop; }; $('power').onclick = () => { wantPower = true; };
+  $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { wantUnit = pick; }; return b; }));
+  $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${t.pick}`; b.onclick = e => { e.stopPropagation(); chooseSide(n); }; return b; }));
+  $('levels').replaceChildren(...LEVELS.map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = e => { e.stopPropagation(); chooseLevel(n); }; return b; }));
   $('end').onclick = () => { wantEnd = true; }; $('undo').onclick = () => { wantUndo = true; };
   $('yield').onclick = () => { if (state !== 'paused') return; show('playing'); g.over = { winner: 1, how: 'yield' }; finish(); };
 }
 function resized() {
   camera.clearViewOffset(); fitCamera(23.2, 14.6, { tilt: 0.86, target: [0, 0, 0.1], margin: 0.92 });
   camera.setViewOffset(innerWidth, innerHeight, 0, Math.min(46, innerHeight * 0.06), innerWidth, innerHeight);   // the panel sits below the map
+  fitPixels(); shadows(true);
 }
 
 // ---- Acting out what happened --------------------------------------------------------------------
@@ -688,7 +842,7 @@ function struck(e) {
   const view = e.gate !== undefined ? gateViews[e.gate] : views.get(e.foe), p = spot(e.to); if (!view) return;
   view.hp = e.left; view.jolt = 1; showHp(view); pop(e.to, `-${e.dealt}`);
   const heavy = e.dealt > 5 || e.gate !== undefined; burst(p.x, p.y + 0.6, p.z, e.gate !== undefined ? PALETTE.foreground : PALETTE.red, heavy ? 26 : 14, heavy ? 4 : 3);
-  shake = heavy ? 0.22 : 0.08; noise(heavy ? 0.3 : 0.14, heavy ? 0.35 : 0.22, heavy ? 500 : 1500); if (!e.far) sound(620, 0.09, 'triangle', 240, 0.1);
+  shake = heavy ? 0.22 : 0.08; if (!e.left && e.dealt > 4) slow = 0.28; noise(heavy ? 0.3 : 0.14, heavy ? 0.35 : 0.22, heavy ? 500 : 1500); if (!e.far) sound(620, 0.09, 'triangle', 240, 0.1);
 }
 function fly(from, e) {
   const a = from.clone(), b = spot(e.to); a.y += 0.8; b.y += 0.6; const high = 0.5 + a.distanceTo(b) * 0.16;
@@ -706,37 +860,51 @@ function act(events) {
       if (e.far) fly(from, e);
       else { step(0.12, { run(k) { views.get(e.id).group.position.lerpVectors(from, to, k * k * 0.45); }, end() { struck(e); } }); step(0.24, { run(k) { views.get(e.id).group.position.lerpVectors(from, to, (1 - k) * 0.45); } }); }
     } else if (e.type === 'arrow') { step(0.35); fly(spot(GATES[e.side]).setY(0.9), e); }
-    else if (e.type === 'fall') step(0.4, { start() { views.get(e.id).tag.style.opacity = 0; sound(240, 0.4, 'sawtooth', 60, 0.09); }, run(k) { const v = views.get(e.id); v.body.rotation.x = -k * 1.5; v.group.scale.setScalar(1 - k * k * 0.9); }, end() { const v = views.get(e.id), p = v.group.position; burst(p.x, p.y + 0.3, p.z, LEGEND[v.side].color, 24, 2.6); dropView(e.id); } });
-    else if (e.type === 'heal') step(0.3, { start() { const v = views.get(e.id), p = v.group.position; v.hp = e.hp; showHp(v); burst(p.x, p.y + 0.5, p.z, PALETTE.green, 14, 1.8); sound(660, 0.25, 'sine', 990, 0.12); } });
-    else if (e.type === 'turn') step(0.75, { start() { herald(e.side ? `${LEGEND[1].people} move` : `Turn ${e.turn}`, e.side); if (e.side) sound(196, 0.4, 'triangle', 165, 0.14); else { sound(392, 0.18, 'triangle', 392, 0.14); sound(587, 0.4, 'triangle', 587, 0.1); } } });
+    else if (e.type === 'fall') step(0.4, { start() { views.get(e.id).tag.style.opacity = 0; sound(240, 0.4, 'sawtooth', 60, 0.09); }, run(k) { const v = views.get(e.id); v.body.rotation.x = -k * 1.5; v.group.scale.setScalar(1 - k * k * 0.9); }, end() { const v = views.get(e.id), p = v.group.position; burst(p.x, p.y + 0.3, p.z, tale(v.side).color, 24, 2.6); dropView(e.id); if (v.side === 2) { slow = 0.8; shake = 0.7; } } });
+    else if (e.type === 'claim') step(0.35, { start() { const r = relics.get(e.at), p = spot(e.at); paintRelics(e.at, e.side); r.userData.pop = 1; burst(p.x, p.y + 1.3, p.z, tale(e.side).color, 26, 2.6); [523, 659, 880].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.13), i * 80)); } });
+    else if (e.type === 'join') step(0.3, { start() { const u = g.units.find(o => o.id === e.id); if (u && !views.has(u.id)) addView(u); const v = views.get(e.id); if (v) burst(v.group.position.x, 0.4, v.group.position.z, tale(v.side).color, 18, 2.2); sound(330, 0.2, 'triangle', 495, 0.14); }, run(k) { const v = views.get(e.id); if (v) v.group.scale.setScalar(0.3 + 0.7 * k); } });
+    else if (e.type === 'power') step(1.1, { start() { herald(tale(e.side).power, e.side); shake = 0.25; for (const v of views.values()) if (v.side === e.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(e.side).color, 9, 2.4); [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05)); } });
+    else if (e.type === 'bolt') step(0.35, { start() { const p = spot(e.to); bolt.position.set(p.x, 0, p.z); bolt.visible = true; struck({ ...e, far: true }); noise(0.9, 0.5, 900); shake = 0.5; }, run(k) { bolt.scale.x = bolt.scale.z = 1 - k * 0.7; }, end() { bolt.visible = false; } });
+    else if (e.type === 'wake') { const u = g.units.find(o => o.id === e.id), a = new THREE.Vector3(-1, 0.1, -9.8), b = spot(u.at); step(1.5, { start() { herald('Fafnir wakes', 2); dragonBeast.visible = false; addView(u); shake = 0.8; noise(1.6, 0.5, 300); sound(70, 1.4, 'sawtooth', 130, 0.16); burst(-1, 0, -9.6, PALETTE.yellow, 70, 5); }, run(k) { const p = views.get(e.id).group.position; p.lerpVectors(a, b, k * k * (3 - 2 * k)); p.y += Math.sin(k * Math.PI) * 2.6; }, end() { shake = 0.4; noise(0.4, 0.4, 400); } }); }
+    else if (e.type === 'heal') step(e.quick ? 0.08 : 0.3, { start() { const v = views.get(e.id), p = v.group.position; v.hp = e.hp; showHp(v); if (e.saved) pop(g.units.find(u => u.id === e.id)?.at ?? cursor, 'SAVED'); burst(p.x, p.y + 0.5, p.z, PALETTE.green, 14, 1.8); sound(660, 0.25, 'sine', 990, 0.12); } });
+    else if (e.type === 'turn') step(0.75, { start() { herald(e.side ? `${tale(1).people} move` : `Turn ${e.turn}`, e.side); if (e.side) sound(196, 0.4, 'triangle', 165, 0.14); else { sound(392, 0.18, 'triangle', 392, 0.14); sound(587, 0.4, 'triangle', 587, 0.1); } } });
   }
 }
 // Where the striker stands: a blow and its reply name each other's hexes.
 function unitSpot(e, events) {
-  const other = events.find(o => o !== e && o.type === 'strike'); if (other) return other.to;
+  const k = events.indexOf(e), other = e.reply ? events[events.slice(0, k).findLastIndex(o => o.type === 'strike')] : events.slice(k + 1).find(o => o.type === 'strike' && o.reply && o.id === e.foe); if (other) return other.to;
   return g.units.find(u => u.id === e.id).at;
 }
 let heraldTimer;
-function herald(text, side) { $('herald').textContent = text; $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, 950); }
+function herald(text, side) { $('herald').textContent = text; $('herald').style.setProperty('--side', tale(side).color); $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, 950); }
 
 // ---- A round -------------------------------------------------------------------------------------
-let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0;
-function goodSave(s) { return s && Array.isArray(s.units) && s.land?.length === HEX.length && s.gates?.length === 2 && !s.over && s.units.every(u => KIND[u.kind] && HEX[u.at]) ? s : null; }
+let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, wantUnit = null, wantPower = false, lastSide = -1;
+let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
+const relicPaint = new Map();
+function paintRelics(only, side) { for (const [i, r] of relics) { const s = i === only ? side : only === undefined ? g.own[i] : null; if (s === null) continue; if (s === undefined) { r.material = M.relic; continue; } const t = g.who[s]; if (!relicPaint.has(t)) relicPaint.set(t, new THREE.MeshStandardMaterial({ color: TALES[t].color, emissive: TALES[t].color, emissiveIntensity: 0.9, roughness: 0.2 })); r.material = relicPaint.get(t); } }
+function chooseSide(n) { side_ = n; saved.set('legend', n); fresh = true; reset(); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
+function goodSave(s) { return s && Array.isArray(s.who) && s.own && s.gold && Array.isArray(s.units) && s.land?.length === HEX.length && s.gates?.length === 2 && !s.over && s.units.every(u => KIND[u.kind] && HEX[u.at]) ? s : null; }
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 function reset() {
-  const old = FIXED_SEED || fresh ? null : goodSave(saved.get('state', null)); fresh = false;
-  g = old ?? newBattle(); roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
-  scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
-  $('resume').hidden = !old; $('begin').hidden = !!old;
+  const waiting = FIXED_SEED ? null : goodSave(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
+  if (old) g = old; else if (!looking || !preview_ || preview_.who[0] !== side_ || preview_.level !== level_) { const others = [0, 1, 2, 3].filter(n => n !== side_); g = newBattle([side_, FIXED_SEED ? others[0] : others[Math.floor(random() * 3)]], level_); } else g = preview_;
+  preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
+  scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); paintRelics(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
+  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; const line = (...parts) => { const p = document.createElement('div'); p.textContent = parts.join(''); return p; }, mine = tale(0); $('versus').replaceChildren(line(`${mine.hero} against ${tale(1).hero}`), line(mine.power, ': ', mine.says), line(KIND[mine.unique].name, ': ', KIND[mine.unique].note));
+  [...$('legends').children].forEach((b, n) => b.classList.toggle('on', n === g.who[0])); [...$('levels').children].forEach((b, n) => b.classList.toggle('on', n === g.level));
 }
 function screenInput(key) {
+  const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(key); if (n >= 0) { chooseSide(n); return true; }
+  if (key === 'ArrowLeft' || key === 'a') { chooseLevel(level_ - 1); return true; } if (key === 'ArrowRight' || key === 'd') { chooseLevel(level_ + 1); return true; }
   if (key !== 'n') return false;
-  fresh = true; startRound(); return true;
+  saved.remove('state'); startRound(); return true;
 }
 function finish() {
   const { winner, how } = g.over; score = g.turn; keep(); chosen = null; dirty = true;
-  const title = winner ? (how === 'yield' ? 'YOU YIELD' : how === 'gate' ? 'MIDGARD FALLS' : 'DEFEAT') : 'VICTORY', turns = `${g.turn} turn${g.turn === 1 ? '' : 's'}`;
-  const detail = winner ? (how === 'gate' ? `King Arthur broke your gate in ${turns}` : how === 'army' ? `Your army was lost after ${turns}` : `The battle ended after ${turns}`) : how === 'gate' ? `Camelot's gate is broken, in ${turns}` : `Arthur's army is beaten, in ${turns}`;
+  const title = winner ? (how === 'yield' ? 'YOU YIELD' : how === 'gate' ? `${tale(0).gate.toUpperCase()} FALLS` : 'DEFEAT') : 'VICTORY', turns = `${g.turn} turn${g.turn === 1 ? '' : 's'}`;
+  const detail = winner ? (how === 'gate' ? `${tale(1).hero} broke your gate in ${turns}` : how === 'relics' ? `${tale(1).hero} held every relic, after ${turns}` : how === 'army' ? `Your army was lost after ${turns}` : `The battle ended after ${turns}`) : how === 'gate' ? `${tale(1).gate}'s gate is broken, in ${turns}` : how === 'relics' ? `You held every relic, in ${turns}` : `${tale(1).hero}'s army is beaten, in ${turns}`;
   (winner ? [330, 262, 196] : [392, 494, 587, 784]).forEach((f, i) => setTimeout(() => sound(f, 0.5, 'triangle', f, 0.16), i * 140));
   endRound(!winner, { title, detail });
 }
@@ -773,6 +941,7 @@ function press(i) {
 function nextUnit() { const mine = g.units.filter(u => !u.side && canAct(u)); if (!mine.length) return; cursor = mine[(mine.findIndex(u => u.at === cursor) + 1) % mine.length].at; choose(unitAt(cursor)); }
 function pointAt(i) { if (i !== cursor) { cursor = i; dirty = true; sound(900, 0.02, 'triangle', 900, 0.03); } }
 function update(dt) {
+  if (slow > 0) { slow -= dt; dt *= 0.3; }
   if (scenes.length) {
     const s = scenes[0]; if (!s.at) s.start?.();
     s.at += dt; s.run?.(Math.min(1, s.at / s.time));
@@ -782,7 +951,7 @@ function update(dt) {
   if (g.over) { closing += dt; if (closing > 0.5) finish(); return; }
   if (g.side) {
     thinkWait += dt; if (thinkWait < 0.12) return; thinkWait = 0;
-    const order = nextOrder(roads); act(order ? carryOut(order) : endTurn()); score = g.turn; before = null; keep(); dirty = true; return;
+    const extra = spend(), order = extra ? null : nextOrder(roads); act(extra ?? (order ? carryOut(order) : endTurn())); score = g.turn; before = null; keep(); dirty = true; return;
   }
   const h = HEX[cursor], go = (c, r) => { r = clamp(r, 0, ROWS - 1); pointAt(at(clamp(c, 0, r & 1 ? 11 : 12), r)); };
   if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
@@ -791,11 +960,15 @@ function update(dt) {
     const near = p && HEX.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.87); if (near) pointAt(near.i);
   }
   if (dirty) mark();
+  const key = ['one', 'two', 'three', 'four', 'five', 'six'].findIndex(k => wasPressed(k)); if (key >= 0) wantUnit = Object.keys(PRICE)[key];
+  if (wasPressed('recruit')) shop = !shop;
+  if (wantUnit) { const pick = wantUnit; wantUnit = null; if (canRecruit(0, pick)) { act(recruit(0, pick)); before = null; choose(null); keep(); } else refuse(); return; }
+  if (wasPressed('power') || wantPower) { wantPower = false; const events = g.boost ? null : usePower(0); if (events) { act(events); before = null; choose(null); keep(); } else refuse(); return; }
   if (wasPressed('next')) nextUnit();
   else if (wasPressed('action') || wasClicked(0)) press(cursor);
   else if (wasClicked(2)) choose(null);
   else if ((wasPressed('undo') || wantUndo) && before) { g = JSON.parse(before); before = null; chosen = null; syncViews(); dirty = true; keep(); sound(500, 0.1, 'triangle', 300, 0.08); }
-  else if (wasPressed('end') || wantEnd) { choose(null); before = null; act(endTurn()); keep(); }
+  else if (wasPressed('end') || wantEnd) { shop = false; choose(null); before = null; act(endTurn()); keep(); }
   wantEnd = wantUndo = false;
 }
 
@@ -811,13 +984,21 @@ function info() {
     return [`Hit ${who} for ${f.dealt}: ${f.left ? `${f.left} left` : foe.gate !== undefined ? 'gate broken' : 'defeated'}`, `${f.back ? `Takes ${f.back} back` : 'Takes nothing back'}${f.helpers ? ` · +${f.helpers} attack from allies beside it` : ''}`];
   }
   const cover = land.guard ? ` · +${land.guard} on ${land.name.toLowerCase()}` : '';
-  if (u) { const k = KIND[u.kind]; return [`${nameOf(u)}  ${u.hp}/${k.hp}`, `Attack ${k.hit} · Defence ${k.guard}${cover} · Moves ${k.move} · ${u.kind === 'hero' && u.side ? 'Their strongest fighter' : k.note}`]; }
-  if (g.land[cursor] === 'gate') { const side = cursor === GATES[1] ? 1 : 0; return [`${LEGEND[side].gate}'s gate  ${g.gates[side]}/${GATE_HP}`, `${side ? 'Break it to win. Rams do it best' : 'Lose it and you lose the battle'} · Shoots enemies within two hexes`]; }
-  return [land.name, land.cost > 9 ? "Can't be crossed" : `Costs ${land.cost} to enter${land.guard ? ` · +${land.guard} defence` : ''}${g.land[cursor] === 'shrine' ? ` · Heals ${HEAL} each turn` : ''}`];
+  if (u) { const k = KIND[u.kind]; return [`${nameOf(u)}  ${u.hp}/${k.hp}`, `${u.side === 2 ? '' : ''}Attack ${k.hit} · Defence ${k.guard}${cover} · Moves ${k.move} · ${u.kind === 'hero' && u.side ? 'Their strongest fighter' : k.note}`]; }
+  if (g.land[cursor] === 'gate') { const side = cursor === GATES[1] ? 1 : 0; return [`${tale(side).gate}'s gate  ${g.gates[side]}/${GATE_HP}`, `${side ? 'Break it to win. Rams do it best' : 'Lose it and you lose the battle'} · Shoots enemies within two hexes`]; }
+  return [land.name, land.cost > 9 ? "Can't be crossed" : `Costs ${land.cost} to enter${land.guard ? ` · +${land.guard} defence` : ''}${g.land[cursor] === 'shrine' ? ` · ${g.own[cursor] === undefined ? 'Unclaimed' : g.own[cursor] ? 'Theirs' : 'Yours'} · Pays 1 gold a turn, heals ${HEAL}` : ''}`];
 }
-let lastInfo = '';
+let lastInfo = '', frames = 0;
+function money(mine) {
+  const sites = relics.size, most = Math.max(...g.hold), who = g.hold[0] >= g.hold[1] ? 0 : 1, wake = WAKES - g.turn;
+  $('gold').textContent = `${g.gold[0]} gold  +${2 + owned(0)}`; $('favour').textContent = `${g.favour[0]} favour`; $('sites').textContent = `Relics ${owned(0)} of ${sites}, theirs ${owned(1)}`;
+  $('omen').textContent = most ? `${who ? 'They hold' : 'You hold'} every relic: ${HOLD - most} turn${HOLD - most === 1 ? '' : 's'} to win` : !g.woken && wake <= 2 ? `Fafnir stirs: wakes ${wake < 1 ? 'this turn' : `in ${wake} turn${wake === 1 ? '' : 's'}`}` : ''; $('omen').hidden = !$('omen').textContent;
+  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n], k = KIND[kindOf(0, pick)]; b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${k.name}`; b.lastChild.textContent = `${PRICE[pick]} gold`; b.title = k.note; b.disabled = !canRecruit(0, pick); });
+  const able = g.favour[0] >= FAVOUR && !g.boost; $('power').disabled = !mine || !able; $('power').classList.toggle('call', mine && able); $('power-name').textContent = tale(0).power; $('power').title = `${tale(0).says}. Costs ${FAVOUR} favour`; $('recruit').disabled = !mine; $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
+}
 function draw(dt) {
   if (state !== 'paused' && state !== 'help') clock += dt;
+  frames = (frames + 1) % 4; shadows(scenes.length > 0 || state === 'title' || dirty || !frames);   // figures only breathe between moves
   const playing = state === 'playing', mine = playing && !g.side && !scenes.length && !g.over;
   if (dirty) mark();
   glowPool.forEach((o, i) => { const kind = marks.get(i); o.visible = mine && !!kind; if (o.visible) { o.position.y = heightAt(i) + 0.03; [o.children[0].material, o.children[1].material] = M.mark[kind]; } });
@@ -831,11 +1012,13 @@ function draw(dt) {
   }
   for (const v of gateViews) placeTag(v, v.spot);
   waves.forEach((o, i) => { o.position.y = 0.02 + Math.sin(clock * 1.6 + i) * 0.02; }); flags.forEach((o, i) => { o.rotation.y = Math.sin(clock * 2.6 + i) * 0.25; });
+  for (const r of relics.values()) { r.rotation.y = clock * 1.2; r.position.y = 1.5 + Math.sin(clock * 2 + r.id) * 0.08; r.userData.pop = Math.max(0, (r.userData.pop ?? 0) - dt * 1.5); const k = 1 + r.userData.pop; r.scale.set(0.17 * k, 0.26 * k, 0.17 * k); }
+  music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035); motes.rotation.y = Math.sin(clock * 0.05) * 0.2; motes.position.y = Math.sin(clock * 0.4) * 0.3;
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}`;
-  if (text !== lastInfo) { lastInfo = text; $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); $('ready').textContent = mine ? (ready.length ? `${ready.length} ready` : 'All done') : ''; }
+  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${g.hold}|${g.units.length}|${g.turn}`;
+  if (text !== lastInfo) { lastInfo = text; money(mine); $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); $('ready').textContent = mine ? (ready.length ? `${ready.length} ready` : 'All done') : ''; }
 }
 
 // =============================================================================
@@ -913,7 +1096,7 @@ function frame() {
   const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
   camera.position.x += shakeX;
   camera.position.y += shakeY;
-  renderer.render(scene, camera);
+  if (composer) composer.render(); else renderer.render(scene, camera);
   camera.position.x -= shakeX;
   camera.position.y -= shakeY;
 }
