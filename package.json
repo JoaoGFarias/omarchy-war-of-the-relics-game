@@ -1,0 +1,28 @@
+{
+  "name": "omarchy-war-of-the-relics-game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "WTFPL",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs --check && node --test",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=src/rules.js --test-coverage-include=src/shared/kit.js --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100",
+    "mutation": "bash scripts/mutation.sh",
+    "record": "RECORD=1 node --test test/battles.test.js test/fierce.test.js",
+    "check": "npm test && npm run coverage && npm run mutation",
+    "browser": "bash scripts/browser.sh"
+  },
+  "mutation": {
+    "src/rules.js": [
+      "test/map.test.js",
+      "test/fight.test.js",
+      "test/turns.test.js",
+      "test/fierce.test.js",
+      "test/battles.test.js"
+    ],
+    "src/shared/kit.js": [
+      "test/kit.test.js"
+    ]
+  }
+}

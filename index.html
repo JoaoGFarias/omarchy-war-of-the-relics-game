@@ -26,7 +26,7 @@
   .tag i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--foreground) 22%, var(--background)); }
   .tag u { display: block; height: 100%; border-radius: 2px; background: var(--side); transition: width .25s; }
   .tag.gate { min-width: 62px; font-size: 16px; } .tag.spent { opacity: .5; }
-  .pop { position: absolute; transform: translate(-50%, -50%); font-size: 30px; font-weight: 800; color: var(--red); text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1.05s ease-out forwards; }
+  .pop { position: absolute; transform: translate(-50%, -50%); font-size: 30px; font-weight: 800; color: var(--red-text); text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1.05s ease-out forwards; }
   @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
   #herald { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--side); }
   #herald.show { opacity: 1; transform: translate(-50%, 0); }
@@ -44,6 +44,7 @@
   #shop { position: fixed; right: 20px; bottom: 88px; display: flex; gap: 8px; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; }
   [hidden] { display: none !important; }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
+  #over-detail, #versus { white-space: pre-line; line-height: 1.5; } #versus { max-width: 820px; margin: 0 auto !important; } #help table { font-size: 16px !important; border-spacing: 20px 3px !important; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
      three.min.js beside the games, since a page opened from a file can load a
@@ -51,58 +52,62 @@
 <script src="../three.min.js"></script>
 </head>
 <body>
-<div id="hud"><span id="score">0</span><span id="gold"></span><span id="favour"></span><span id="sites"></span><span class="dim right">FASTEST WIN <span id="best">—</span></span></div>
+<div id="hud"><span id="score">0</span><span id="gold"></span><span id="favour"></span><span id="sites"></span><span class="dim right"><span data-say="best"></span> <span id="best">—</span></span></div>
 
-<div id="tags"></div>
-<div id="herald"></div>
+<div id="tags" aria-hidden="true"></div>
+<div id="herald" aria-hidden="true"></div>
 <div id="omen" hidden></div>
 <div id="shop" hidden></div>
-<div id="panel"><div id="info"><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="recruit">Recruit <span class="key">R</span></button><button id="power"><span id="power-name"></span> <span class="key">F</span></button><button id="undo">Undo <span class="key">U</span></button><button id="end">End turn <span class="key">E</span></button></div>
+<div id="panel"><div id="info"><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="recruit" data-say="recruit"></button><button id="power"><span id="power-name"></span> <span class="key">F</span></button><button id="undo" data-say="undo"></button><button id="end" data-say="endTurn"></button></div>
 
 <div id="title" class="screen show"><div>
   <p class="dim">FOUR LEGENDS</p>
-  <h1>WAR OF THE RELICS</h1>
-  <p>Break the enemy gate, or hold all three relics for four turns.</p>
+  <h1 data-say="title"></h1>
+  <p data-say="goal"></p>
   <div class="row" id="legends"></div>
-  <p id="versus" style="max-width: 820px; margin: 0 auto"></p>
+  <p id="versus"></p>
   <div class="row" id="levels"></div>
-  <p><span class="key">Arrows</span> or mouse to aim · <span class="key">Space</span> or click to choose, move and strike · <span class="key">E</span> to end the turn</p>
-  <p id="begin">Press <span class="key">Space</span> to begin</p>
-  <p id="resume" hidden>Press <span class="key">Space</span> to continue your battle, <span class="key">N</span> for a new one</p>
-  <p class="dim"><span class="key">1</span> to <span class="key">4</span> legend · <span class="key">← →</span> difficulty · <span class="key">?</span> all controls</p>
+  <p id="level-says" class="dim"></p>
+  <p data-say="how"></p>
+  <button id="begin" class="plain" data-say="begin"></button>
+  <button id="resume" class="plain" data-say="resume" hidden></button>
+  <p class="dim"><span data-say="keysTitle"></span> <button id="to-options" class="plain" data-say="optionsKey"></button></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
-  <h1>PAUSED</h1>
-  <p>Press <span class="key">Esc</span> to resume</p>
-  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
-  <p><button id="yield">Give up this battle</button></p>
+  <h1 data-say="paused"></h1>
+  <p><button id="go-on" class="plain" data-say="resumeKey"></button></p>
+  <p><button id="yield" class="plain" data-say="giveUp"></button></p>
+  <p><button id="to-options-too" class="plain" data-say="optionsKey"></button></p>
+  <p class="leave"><button id="leave" class="plain" data-say="leave"></button></p>
 </div></div>
 
 <div id="over" class="screen"><div>
-  <h1 id="over-title">GAME OVER</h1>
+  <h1 id="over-title"></h1>
   <p id="over-detail"></p>
   <p id="over-best" class="key"></p>
-  <p>Press <span class="key">Space</span> to play again</p>
+  <button id="again" class="plain" data-say="again"></button>
 </div></div>
 
 <div id="help" class="screen"><div>
-  <h1>CONTROLS</h1>
+  <h1 data-say="controls"></h1>
   <table>
-    <tr><td class="key">Arrows / WASD / mouse</td><td>Move the cursor</td></tr>
-    <tr><td class="key">Space / click</td><td>Choose a unit, then where to go or whom to hit</td></tr>
-    <tr><td class="key">Tab / N</td><td>Next unit that can still act</td></tr>
-    <tr><td class="key">U</td><td>Take back the last move</td></tr>
-    <tr><td class="key">R, then 1 to 6</td><td>Recruit near your gate</td></tr>
-    <tr><td class="key">F</td><td>Use your legend's power, for 4 favour</td></tr>
-    <tr><td class="key">E</td><td>End your turn</td></tr>
-    <tr><td class="key">Esc / P</td><td>Pause, resume, back to all games</td></tr>
-    <tr><td class="key">M</td><td>Sound on or off</td></tr>
-    <tr><td class="key">?</td><td>This help, from the title or pause screen</td></tr>
+    <tr><td class="key" data-say="arrows"></td><td data-say="kMove"></td></tr>
+    <tr><td class="key" data-say="space"></td><td data-say="kChoose"></td></tr>
+    <tr><td class="key" data-say="mouse"></td><td data-say="kMouse"></td></tr>
+    <tr><td class="key">N</td><td data-say="kNext"></td></tr>
+    <tr><td class="key">U</td><td data-say="kUndo"></td></tr>
+    <tr><td class="key">R</td><td data-say="kRecruit"></td></tr>
+    <tr><td class="key">F</td><td data-say="kPower"></td></tr>
+    <tr><td class="key">E</td><td data-say="kEnd"></td></tr>
+    <tr><td class="key">I</td><td data-say="kInfo"></td></tr>
+    <tr><td class="key">Esc / P</td><td data-say="kPause"></td></tr>
+    <tr><td class="key">M</td><td data-say="kMute"></td></tr>
+    <tr><td class="key">O</td><td data-say="kOptions"></td></tr>
   </table>
-  <p>Allies beside a target add to your blow. Stepping next to an enemy ends a move.</p>
-  <p>Forest and hills protect. Relic sites pay gold and heal. Put the cursor on an enemy to see its reach.</p>
-  <p class="dim">Press any key to close</p>
+  <p class="rule" data-say="rule1"></p>
+  <p class="rule" data-say="rule2"></p>
+  <p class="dim" data-say="close"></p>
 </div></div>
 
 <script type="module">
@@ -123,9 +128,280 @@ const BEST_IS = 'lower';                 // 'lower' for times and move counts: t
 const formatScore = value => `Turn ${Math.floor(value)}`;
 const KEY_REPEAT = true;                 // true: a held move key repeats, for cursors on boards and cards
 
+const ACTIONS = {
+  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
+  info: ['i'], action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'], options: ['o'],
+  next: ['n'], undo: ['u'], end: ['e'], recruit: ['r'], power: ['f'],
+  one: ['Digit1'], two: ['Digit2'], three: ['Digit3'], four: ['Digit4'], five: ['Digit5'], six: ['Digit6'],
+};
+const PAD = { 1: 'x', 2: 'h', 3: 'u', 8: '?' };      // what a gamepad's other buttons press
+
+// ---- Kit: what every game shares and can be tested without a page ----------------------------------
+// Languages. words: { en: { key: 'text with {gaps}' or { one, other } }, ... }. English has every key; a
+// language that lacks one falls back to it. wanted: the languages the player prefers, best first.
+function pickLanguage(words, wanted) {
+  for (const tag of wanted) {
+    const short = tag.toLowerCase().split('-')[0];
+    if (words[short]) return short;
+  }
+  return 'en';
+}
+function speaker(words, lang) {
+  const plural = new Intl.PluralRules(lang), number = new Intl.NumberFormat(lang);
+  return (key, gaps = {}) => {
+    const entry = words[lang][key] ?? words.en[key] ?? key, text = typeof entry === 'string' ? entry : entry[plural.select(gaps.n)] ?? entry.other;
+    return text.replace(/\{(\w+)\}/g, (gap, name) => typeof gaps[name] === 'number' ? number.format(gaps[name]) : gaps[name] ?? gap);
+  };
+}
+
+// Colours are '#rrggbb'. contrast: 1 for the same, 21 for black on white. readable: the colour itself, or as
+// near to it as can be read on the ground it stands on. blend: k of the way from a to b.
+const parts = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const light = hex => parts(hex).map(v => v > 10 ? ((v / 255 + 0.055) / 1.055) ** 2.4 : v / 255 / 12.92).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => { const [low, high] = [light(a), light(b)].sort((x, y) => x - y); return (high + 0.05) / (low + 0.05); };
+const blend = (a, b, k) => '#' + parts(a).map((v, i) => Math.round(v + (parts(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+function readable(color, ground, least) {
+  const [goal] = ['#000000', '#ffffff'].sort((a, b) => contrast(b, ground) - contrast(a, ground));
+  let k = 0;
+  while (contrast(blend(color, goal, k), ground) < least) k += 0.05;
+  return blend(color, goal, k);
+}
+
+// A log of what happened, kept short. It stays on this computer, and leaves out where files are.
+function logbook(clock, size) {
+  const lines = [], plain = text => text.replace(/(\w+:\/)?\/[^\s"'()]*\/([^\s"'()/#?]*)([#?][^\s"'():]*)?/g, '$2');
+  return {
+    add(level, event, data) { lines.push(`${(clock() / 1000).toFixed(1)} ${level} ${event}${data === undefined ? '' : ` ${plain(JSON.stringify(data))}`}`); if (lines.length > size) lines.shift(); },
+    lines: () => [...lines],
+  };
+}
+
+// Draws a little coarser while the computer can't keep up, and tries finer again now and then, less often
+// each time that fails. Give it the length of every frame; it answers with the share of full sharpness.
+function pacer() {
+  let share = 1, time = 0, frames = 0, late = 0, good = 0, patience = 4;
+  return dt => {
+    time += dt; frames++; if (dt > 0.022) late++;
+    if (time < 2) return share;
+    if (late * 2 > frames) { share = Math.max(0.55, share - 0.15); good = 0; patience *= 2; }
+    else if (++good === patience) { share = Math.min(1, share + 0.15); good = 0; }
+    time = frames = late = 0;
+    return share;
+  };
+}
+
+// Gathers lines for a screen reader and hands them over together, so that none cuts off the one before.
+function caller(wait) {
+  let lines = [], since = 0, last;
+  return {
+    say(text) { if (text && lines.at(-1) !== text) lines.push(text); },
+    next(dt) {
+      since += dt;
+      if (!lines.length || since < wait) return null;
+      const text = lines.map(line => /[.!?:]$/.test(line) ? line : `${line}.`).join(' ');
+      lines = []; since = 0;
+      return last = text === last ? `${text}\u00a0` : text;      // the same words twice would not be read again
+    },
+  };
+}
+
+// The keys that a gamepad's buttons and stick stand for. map: button number to key.
+function padKeys(pads, map) {
+  const keys = new Set();
+  for (const pad of pads) {
+    if (!pad) continue;
+    pad.buttons.forEach((button, i) => { if (button.pressed && map[i]) keys.add(map[i]); });
+    const [x, y] = pad.axes;
+    if (x < -0.5) keys.add('ArrowLeft');
+    if (x > 0.5) keys.add('ArrowRight');
+    if (y < -0.5) keys.add('ArrowUp');
+    if (y > 0.5) keys.add('ArrowDown');
+  }
+  return keys;
+}
+// Every word the game shows, by language.
+const WORDS = {
+  en: {
+    title: 'WAR OF THE RELICS', goal: 'Break the enemy gate, or hold all three relics for four turns.', how: 'Arrows or mouse to aim · {Space} or click to choose, move and strike · {E} ends the turn',
+    resume: '{Space} continues your battle · {N} starts a new one', keysTitle: '1 to 4 legend · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this battle', best: 'FASTEST WIN', gentle: 'Gentle',
+    even: 'Even', fierce: 'Fierce', gentleSays: 'Rushes in, misses its best blows and earns less gold', evenSays: 'Weighs every blow, on the same terms as you', fierceSays: 'Thinks through whole turns, and your answer to them',
+    versus: '{a} against {b}', colon: '{a}: {b}', t0: 'Norse', t1: 'King Arthur', t2: 'Greek myth', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'King Arthur', hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
+    gate2: 'Olympus', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Holy Grail', power2: 'Zeus’s bolt', power3: 'Hero’s boast', says0: 'All your units move 1 further and gain 1 attack this turn', says1: 'All your units heal 3',
+    says2: 'Strikes the strongest enemy for 8', says3: 'Your units gain 1 attack this turn and heal 1', k_hero: 'Hero', k_warrior: 'Warrior', k_spear: 'Spearman', k_archer: 'Archer', k_rider: 'Rider', k_ram: 'Ram',
+    k_valkyrie: 'Valkyrie', k_knight: 'Table knight', k_pegasus: 'Pegasus rider', k_crew: 'Longship crew', k_fafnir: 'Fafnir', n_hero: 'Your strongest fighter', n_foeHero: 'Their strongest fighter', n_warrior: 'Steady front line',
+    n_spear: 'Double attack against riders', n_archer: 'Shoots two hexes, weak up close', n_rider: 'Fast, open to spears', n_ram: 'Breaks gates', n_valkyrie: 'Flies. Once, saves an ally beside her from death',
+    n_knight: '+1 attack for each ally beside him, up to 2', n_pegasus: 'Flies over rivers, mountains and armies', n_crew: 'Crosses rivers. +1 attack beside water', n_fafnir: 'Attacks everyone. Slay him for 10 gold and 3 favour',
+    l_plain: 'Plains', l_forest: 'Forest', l_hill: 'Hill', l_peak: 'Mountain', l_water: 'River', l_shrine: 'Shrine', l_gate: 'Gate', gateOf: 'Gate of {where}', gold: 'Gold {n}, +{more}', favour: 'Favour {n}',
+    sites: 'Relics {n} of {all}, theirs {them}', youHold: { one: 'You hold every relic: {n} turn to win', other: 'You hold every relic: {n} turns to win' },
+    theyHold: { one: 'They hold every relic: {n} turn to win', other: 'They hold every relic: {n} turns to win' }, stirsNow: 'Fafnir stirs: he wakes this turn',
+    stirs: { one: 'Fafnir stirs: he wakes in {n} turn', other: 'Fafnir stirs: he wakes in {n} turns' }, wakes: 'Fafnir wakes', turn: 'Turn {n}', theirTurn: '{who} moves', saved: 'SAVED', recruit: 'Recruit {R}', undo: 'Undo {U}',
+    endTurn: 'End turn {E}', price: '{n} gold', costs: '{what}. Costs {n} favour', ready: '{n} ready', allDone: 'All done', cantReach: 'Out of reach for {who}', closer: 'Move closer first', hitLeft: 'Hit {who} for {n}: {left} left',
+    hitFells: 'Hit {who} for {n}: defeated', hitBreaks: 'Hit the gate for {n}: gate broken', back: 'Takes {n} back', noBack: 'Takes nothing back', helpers: '+{n} attack from allies beside it',
+    stats: 'Attack {hit} · Defence {guard} · Moves {move} · {note}', gateTheirs: 'Break it to win. Rams do it best · Shoots enemies within two hexes', gateYours: 'Lose it and you lose the battle · Shoots enemies within two hexes',
+    noWay: 'Can’t be crossed', enter: 'Costs {n} to enter', cover: '+{n} defence', free: 'Unclaimed', yours: 'Yours', theirs: 'Theirs', pays: 'Pays 1 gold a turn, heals {n}', victory: 'VICTORY', defeat: 'DEFEAT', yielded: 'YOU YIELD',
+    after: { one: 'After {n} turn', other: 'After {n} turns' }, lostGate: '{who} broke your gate', lostRelics: '{who} held every relic', lostArmy: 'Your army was lost', lostYield: 'The battle is given up',
+    wonGate: 'The enemy gate is broken', wonRelics: 'You held every relic', wonArmy: 'The enemy army is beaten', fallen: 'Lost {mine} · Felled {theirs}', kMove: 'Move the cursor',
+    kChoose: 'Choose a unit, then where to go or whom to hit', kMouse: 'Point and click; right click lets go', kNext: 'Next unit that can still act', kUndo: 'Take back the last move', kRecruit: 'Recruit near your gate, then 1 to 6',
+    kPower: 'Use your legend’s power, for 4 favour', kEnd: 'End your turn', rule1: 'Allies beside a target add to your blow. Stepping next to an enemy ends a move.',
+    rule2: 'Forest and hills protect. Relic sites pay gold and heal. Put the cursor on an enemy to see its reach.', map: 'The land', mine: 'yours, {what}', foe: 'enemy, {what}', canGo: 'can move here', canHit: 'can be hit',
+    health: '{who}, {n} of {all}', struck: '{who}: −{n}, {left} left', falls: '{who} falls', claims: 'Shrine taken: {who}', joins: 'Joins: {who}',
+  },
+  pt: {
+    title: 'GUERRA DAS RELÍQUIAS', goal: 'Quebre o portão inimigo, ou mantenha as três relíquias por quatro turnos.', how: 'Setas ou mouse para mirar · {Space} ou clique para escolher, mover e atacar · {E} encerra o turno',
+    resume: '{Space} continua sua batalha · {N} começa outra', keysTitle: '1 a 4 lenda · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta batalha', best: 'VITÓRIA MAIS RÁPIDA', gentle: 'Suave',
+    even: 'Médio', fierce: 'Feroz', gentleSays: 'Ataca sem pensar, perde seus melhores golpes e ganha menos ouro', evenSays: 'Pesa cada golpe, nas mesmas condições que você', fierceSays: 'Pensa em turnos inteiros, e na sua resposta',
+    versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rei Arthur', t2: 'Mito grego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rei Arthur', hero2: 'Perseu', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
+    gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Graal', power2: 'Raio de Zeus', power3: 'Bravata do herói', says0: 'Todas as suas unidades movem 1 a mais e ganham 1 de ataque neste turno',
+    says1: 'Todas as suas unidades curam 3', says2: 'Atinge o inimigo mais forte com 8', says3: 'Suas unidades ganham 1 de ataque neste turno e curam 1', k_hero: 'Herói', k_warrior: 'Guerreiro', k_spear: 'Lanceiro',
+    k_archer: 'Arqueiro', k_rider: 'Cavaleiro', k_ram: 'Aríete', k_valkyrie: 'Valquíria', k_knight: 'Cavaleiro da Távola', k_pegasus: 'Cavaleiro de Pégaso', k_crew: 'Tripulação do drácar', k_fafnir: 'Fafnir',
+    n_hero: 'Seu melhor combatente', n_foeHero: 'O melhor combatente deles', n_warrior: 'Linha de frente firme', n_spear: 'Ataque dobrado contra cavaleiros', n_archer: 'Atira a dois hexágonos, fraco de perto',
+    n_rider: 'Rápido, vulnerável a lanças', n_ram: 'Quebra portões', n_valkyrie: 'Voa. Uma vez, salva da morte um aliado ao lado', n_knight: '+1 de ataque por aliado ao lado, até 2', n_pegasus: 'Voa sobre rios, montanhas e exércitos',
+    n_crew: 'Atravessa rios. +1 de ataque junto à água', n_fafnir: 'Ataca todos. Derrote-o por 10 de ouro e 3 de favor', l_plain: 'Planície', l_forest: 'Floresta', l_hill: 'Colina', l_peak: 'Montanha', l_water: 'Rio',
+    l_shrine: 'Santuário', l_gate: 'Portão', gateOf: 'Portão de {where}', gold: 'Ouro {n}, +{more}', favour: 'Favor {n}', sites: 'Relíquias {n} de {all}, deles {them}',
+    youHold: { one: 'Você tem todas as relíquias: {n} turno para vencer', other: 'Você tem todas as relíquias: {n} turnos para vencer' },
+    theyHold: { one: 'O inimigo tem todas as relíquias: {n} turno para vencer', other: 'O inimigo tem todas as relíquias: {n} turnos para vencer' }, stirsNow: 'Fafnir se agita: acorda neste turno',
+    stirs: { one: 'Fafnir se agita: acorda em {n} turno', other: 'Fafnir se agita: acorda em {n} turnos' }, wakes: 'Fafnir acorda', turn: 'Turno {n}', theirTurn: '{who} joga', saved: 'SALVO', recruit: 'Recrutar {R}',
+    undo: 'Desfazer {U}', endTurn: 'Encerrar turno {E}', price: '{n} de ouro', costs: '{what}. Custa {n} de favor', ready: '{n} prontas', allDone: 'Todas jogaram', cantReach: 'Fora do alcance: {who}', closer: 'Chegue mais perto antes',
+    hitLeft: '{who}: {n} de dano, restam {left}', hitFells: '{who}: {n} de dano, derrotado', hitBreaks: 'Portão: {n} de dano, quebrado', back: 'Recebe {n} de volta', noBack: 'Não recebe nada de volta',
+    helpers: '+{n} de ataque dos aliados ao lado', stats: 'Ataque {hit} · Defesa {guard} · Move {move} · {note}', gateTheirs: 'Quebre-o para vencer. Aríetes são os melhores · Atira a até dois hexágonos',
+    gateYours: 'Se cair, você perde a batalha · Atira a até dois hexágonos', noWay: 'Não dá para atravessar', enter: 'Custa {n} para entrar', cover: '+{n} de defesa', free: 'Sem dono', yours: 'Seu', theirs: 'Deles',
+    pays: 'Rende 1 de ouro por turno, cura {n}', victory: 'VITÓRIA', defeat: 'DERROTA', yielded: 'VOCÊ SE RENDE', after: { one: 'Após {n} turno', other: 'Após {n} turnos' }, lostGate: '{who} quebrou seu portão',
+    lostRelics: '{who} manteve todas as relíquias', lostArmy: 'Seu exército foi perdido', lostYield: 'A batalha foi abandonada', wonGate: 'O portão inimigo foi quebrado', wonRelics: 'Você manteve todas as relíquias',
+    wonArmy: 'O exército inimigo foi derrotado', fallen: 'Perdas {mine} · Derrotados {theirs}', kMove: 'Mover o cursor', kChoose: 'Escolher uma unidade, depois aonde ir ou quem atacar', kMouse: 'Aponte e clique; botão direito solta',
+    kNext: 'Próxima unidade que ainda pode agir', kUndo: 'Desfazer o último movimento', kRecruit: 'Recrutar perto do portão, depois 1 a 6', kPower: 'Usar o poder da sua lenda, por 4 de favor', kEnd: 'Encerrar seu turno',
+    rule1: 'Aliados ao lado do alvo reforçam seu golpe. Parar junto a um inimigo encerra o movimento.', rule2: 'Florestas e colinas protegem. Santuários rendem ouro e curam. Ponha o cursor num inimigo para ver seu alcance.',
+    map: 'O terreno', mine: 'sua unidade, {what}', foe: 'inimigo, {what}', canGo: 'pode mover para cá', canHit: 'pode ser atacado', health: '{who}, {n} de {all}', struck: '{who}: −{n}, restam {left}', falls: '{who} cai',
+    claims: 'Santuário tomado: {who}', joins: 'Chega: {who}',
+  },
+  es: {
+    title: 'GUERRA DE LAS RELIQUIAS', goal: 'Rompe la puerta enemiga, o conserva las tres reliquias durante cuatro turnos.', how: 'Flechas o ratón para apuntar · {Space} o clic para elegir, mover y atacar · {E} termina el turno',
+    resume: '{Space} sigue tu batalla · {N} empieza otra', keysTitle: '1 a 4 leyenda · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para rendirte en esta batalla', best: 'VICTORIA MÁS RÁPIDA', gentle: 'Suave',
+    even: 'Medio', fierce: 'Feroz', gentleSays: 'Se lanza sin pensar, desperdicia sus mejores golpes y gana menos oro', evenSays: 'Sopesa cada golpe, en igualdad contigo', fierceSays: 'Piensa turnos enteros, y tu respuesta',
+    versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rey Arturo', t2: 'Mito griego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rey Arturo', hero2: 'Perseo', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
+    gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Grial', power2: 'Rayo de Zeus', power3: 'Alarde del héroe', says0: 'Todas tus unidades mueven 1 más y ganan 1 de ataque este turno',
+    says1: 'Todas tus unidades curan 3', says2: 'Golpea al enemigo más fuerte con 8', says3: 'Tus unidades ganan 1 de ataque este turno y curan 1', k_hero: 'Héroe', k_warrior: 'Guerrero', k_spear: 'Lancero', k_archer: 'Arquero',
+    k_rider: 'Jinete', k_ram: 'Ariete', k_valkyrie: 'Valquiria', k_knight: 'Caballero de la Mesa', k_pegasus: 'Jinete de Pegaso', k_crew: 'Tripulación del drakkar', k_fafnir: 'Fafnir', n_hero: 'Tu mejor combatiente',
+    n_foeHero: 'Su mejor combatiente', n_warrior: 'Primera línea firme', n_spear: 'Ataque doble contra jinetes', n_archer: 'Dispara a dos hexágonos, débil de cerca', n_rider: 'Rápido, vulnerable a las lanzas', n_ram: 'Rompe puertas',
+    n_valkyrie: 'Vuela. Una vez, salva de la muerte a un aliado contiguo', n_knight: '+1 de ataque por aliado contiguo, hasta 2', n_pegasus: 'Vuela sobre ríos, montañas y ejércitos', n_crew: 'Cruza ríos. +1 de ataque junto al agua',
+    n_fafnir: 'Ataca a todos. Derrótalo por 10 de oro y 3 de favor', l_plain: 'Llanura', l_forest: 'Bosque', l_hill: 'Colina', l_peak: 'Montaña', l_water: 'Río', l_shrine: 'Santuario', l_gate: 'Puerta', gateOf: 'Puerta de {where}',
+    gold: 'Oro {n}, +{more}', favour: 'Favor {n}', sites: 'Reliquias {n} de {all}, suyas {them}', youHold: { one: 'Tienes todas las reliquias: {n} turno para ganar', other: 'Tienes todas las reliquias: {n} turnos para ganar' },
+    theyHold: { one: 'El enemigo tiene todas las reliquias: {n} turno para ganar', other: 'El enemigo tiene todas las reliquias: {n} turnos para ganar' }, stirsNow: 'Fafnir se agita: despierta este turno',
+    stirs: { one: 'Fafnir se agita: despierta en {n} turno', other: 'Fafnir se agita: despierta en {n} turnos' }, wakes: 'Fafnir despierta', turn: 'Turno {n}', theirTurn: 'Mueve {who}', saved: 'A SALVO', recruit: 'Reclutar {R}',
+    undo: 'Deshacer {U}', endTurn: 'Terminar turno {E}', price: '{n} de oro', costs: '{what}. Cuesta {n} de favor', ready: '{n} listas', allDone: 'Todas han actuado', cantReach: 'Fuera del alcance: {who}', closer: 'Acércate primero',
+    hitLeft: '{who}: {n} de daño, quedan {left}', hitFells: '{who}: {n} de daño, derrotado', hitBreaks: 'Puerta: {n} de daño, rota', back: 'Recibe {n} de vuelta', noBack: 'No recibe nada de vuelta',
+    helpers: '+{n} de ataque por aliados contiguos', stats: 'Ataque {hit} · Defensa {guard} · Mueve {move} · {note}', gateTheirs: 'Rómpela para ganar. Lo mejor, arietes · Dispara hasta dos hexágonos',
+    gateYours: 'Si cae, pierdes la batalla · Dispara hasta dos hexágonos', noWay: 'No se puede cruzar', enter: 'Cuesta {n} entrar', cover: '+{n} de defensa', free: 'Sin dueño', yours: 'Tuyo', theirs: 'Suyo',
+    pays: 'Da 1 de oro por turno, cura {n}', victory: 'VICTORIA', defeat: 'DERROTA', yielded: 'TE RINDES', after: { one: 'Tras {n} turno', other: 'Tras {n} turnos' }, lostGate: '{who} rompió tu puerta',
+    lostRelics: '{who} conservó todas las reliquias', lostArmy: 'Tu ejército se perdió', lostYield: 'La batalla queda abandonada', wonGate: 'La puerta enemiga está rota', wonRelics: 'Conservaste todas las reliquias',
+    wonArmy: 'El ejército enemigo está derrotado', fallen: 'Bajas {mine} · Derrotados {theirs}', kMove: 'Mover el cursor', kChoose: 'Elegir una unidad, luego adónde ir o a quién atacar',
+    kMouse: 'Señala y haz clic; el clic derecho suelta', kNext: 'Siguiente unidad que aún puede actuar', kUndo: 'Deshacer el último movimiento', kRecruit: 'Reclutar junto a tu puerta, luego 1 a 6',
+    kPower: 'Usar el poder de tu leyenda, por 4 de favor', kEnd: 'Terminar tu turno', rule1: 'Los aliados junto al objetivo refuerzan tu golpe. Pisar junto a un enemigo termina el movimiento.',
+    rule2: 'Bosques y colinas protegen. Los santuarios dan oro y curan. Pon el cursor sobre un enemigo para ver su alcance.', map: 'El terreno', mine: 'tu unidad, {what}', foe: 'enemigo, {what}', canGo: 'puede moverse aquí',
+    canHit: 'se le puede atacar', health: '{who}, {n} de {all}', struck: '{who}: −{n}, quedan {left}', falls: 'Cae {who}', claims: 'Santuario tomado: {who}', joins: 'Se une: {who}',
+  },
+  fr: {
+    title: 'GUERRE DES RELIQUES', goal: 'Brisez la porte ennemie, ou tenez les trois reliques pendant quatre tours.', how: 'Flèches ou souris pour viser · {Space} ou clic pour choisir, bouger et frapper · {E} finit le tour',
+    resume: '{Space} reprend votre bataille · {N} en commence une autre', keysTitle: '1 à 4 légende · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette bataille',
+    best: 'VICTOIRE LA PLUS RAPIDE', gentle: 'Doux', even: 'Moyen', fierce: 'Féroce', gentleSays: 'Fonce, manque ses meilleurs coups et gagne moins d’or', evenSays: 'Pèse chaque coup, à armes égales',
+    fierceSays: 'Réfléchit à des tours entiers, et à votre réponse', versus: '{a} contre {b}', colon: '{a} : {b}', t0: 'Nordiques', t1: 'Roi Arthur', t2: 'Mythe grec', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Roi Arthur',
+    hero2: 'Persée', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olympe', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Saint Graal', power2: 'Foudre de Zeus', power3: 'Vantardise du héros',
+    says0: 'Toutes vos unités avancent de 1 de plus et gagnent 1 en attaque ce tour-ci', says1: 'Toutes vos unités guérissent de 3', says2: 'Frappe l’ennemi le plus fort de 8',
+    says3: 'Vos unités gagnent 1 en attaque ce tour-ci et guérissent de 1', k_hero: 'Héros', k_warrior: 'Guerrier', k_spear: 'Lancier', k_archer: 'Archer', k_rider: 'Cavalier', k_ram: 'Bélier', k_valkyrie: 'Valkyrie',
+    k_knight: 'Chevalier de la Table', k_pegasus: 'Cavalier de Pégase', k_crew: 'Équipage du drakkar', k_fafnir: 'Fafnir', n_hero: 'Votre meilleur combattant', n_foeHero: 'Leur meilleur combattant', n_warrior: 'Première ligne solide',
+    n_spear: 'Attaque doublée contre les cavaliers', n_archer: 'Tire à deux cases, faible de près', n_rider: 'Rapide, vulnérable aux lances', n_ram: 'Brise les portes', n_valkyrie: 'Vole. Une fois, sauve de la mort un allié voisin',
+    n_knight: '+1 en attaque par allié voisin, jusqu’à 2', n_pegasus: 'Vole par-dessus rivières, montagnes et armées', n_crew: 'Traverse les rivières. +1 en attaque près de l’eau',
+    n_fafnir: 'Attaque tout le monde. Abattez-le pour 10 pièces d’or et 3 faveurs', l_plain: 'Plaine', l_forest: 'Forêt', l_hill: 'Colline', l_peak: 'Montagne', l_water: 'Rivière', l_shrine: 'Sanctuaire', l_gate: 'Porte',
+    gateOf: 'Porte : {where}', gold: 'Or {n}, +{more}', favour: 'Faveur {n}', sites: 'Reliques {n} sur {all}, les leurs {them}',
+    youHold: { one: 'Vous tenez toutes les reliques : victoire dans {n} tour', other: 'Vous tenez toutes les reliques : victoire dans {n} tours' },
+    theyHold: { one: 'L’ennemi tient toutes les reliques : victoire dans {n} tour', other: 'L’ennemi tient toutes les reliques : victoire dans {n} tours' }, stirsNow: 'Fafnir remue : il s’éveille ce tour-ci',
+    stirs: { one: 'Fafnir remue : il s’éveille dans {n} tour', other: 'Fafnir remue : il s’éveille dans {n} tours' }, wakes: 'Fafnir s’éveille', turn: 'Tour {n}', theirTurn: '{who} joue', saved: 'SAUVÉ', recruit: 'Recruter {R}',
+    undo: 'Annuler {U}', endTurn: 'Finir le tour {E}', price: '{n} pièces d’or', costs: '{what}. Coûte {n} faveurs', ready: '{n} prêtes', allDone: 'Toutes ont agi', cantReach: 'Hors de portée : {who}', closer: 'Approchez d’abord',
+    hitLeft: '{who} : {n} de dégâts, reste {left}', hitFells: '{who} : {n} de dégâts, vaincu', hitBreaks: 'Porte : {n} de dégâts, brisée', back: 'Reçoit {n} en retour', noBack: 'Ne reçoit rien en retour',
+    helpers: '+{n} en attaque des alliés voisins', stats: 'Attaque {hit} · Défense {guard} · Pas {move} · {note}', gateTheirs: 'Brisez-la pour gagner. Le mieux : les béliers · Tire jusqu’à deux cases',
+    gateYours: 'Perdez-la et la bataille est perdue · Tire jusqu’à deux cases', noWay: 'Infranchissable', enter: 'Coûte {n} pour entrer', cover: '+{n} en défense', free: 'Libre', yours: 'À vous', theirs: 'À eux',
+    pays: 'Rapporte 1 pièce d’or par tour, guérit {n}', victory: 'VICTOIRE', defeat: 'DÉFAITE', yielded: 'VOUS CÉDEZ', after: { one: 'Après {n} tour', other: 'Après {n} tours' }, lostGate: '{who} a brisé votre porte',
+    lostRelics: '{who} a tenu toutes les reliques', lostArmy: 'Votre armée est perdue', lostYield: 'La bataille est abandonnée', wonGate: 'La porte ennemie est brisée', wonRelics: 'Vous avez tenu toutes les reliques',
+    wonArmy: 'L’armée ennemie est battue', fallen: 'Pertes {mine} · Vaincus {theirs}', kMove: 'Déplacer le curseur', kChoose: 'Choisir une unité, puis où aller ou qui frapper', kMouse: 'Pointez et cliquez ; le clic droit relâche',
+    kNext: 'Unité suivante qui peut encore agir', kUndo: 'Annuler le dernier mouvement', kRecruit: 'Recruter près de votre porte, puis 1 à 6', kPower: 'Utiliser le pouvoir de votre légende, pour 4 faveurs', kEnd: 'Finir votre tour',
+    rule1: 'Les alliés près de la cible renforcent votre coup. S’approcher d’un ennemi met fin au mouvement.',
+    rule2: 'Forêts et collines protègent. Les sanctuaires rapportent de l’or et guérissent. Placez le curseur sur un ennemi pour voir sa portée.', map: 'Le terrain', mine: 'à vous, {what}', foe: 'ennemi, {what}',
+    canGo: 'peut venir ici', canHit: 'peut être frappé', health: '{who}, {n} sur {all}', struck: '{who} : −{n}, reste {left}', falls: '{who} tombe', claims: 'Sanctuaire pris : {who}', joins: 'Rejoint : {who}',
+  },
+  de: {
+    title: 'KRIEG DER RELIKTE', goal: 'Brich das feindliche Tor, oder halte alle drei Relikte vier Runden lang.', how: 'Pfeile oder Maus zum Zielen · {Space} oder Klick zum Wählen, Ziehen und Angreifen · {E} beendet die Runde',
+    resume: '{Space} setzt deine Schlacht fort · {N} beginnt eine neue', keysTitle: '1 bis 4 Legende · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diese Schlacht aufzugeben', best: 'SCHNELLSTER SIEG',
+    gentle: 'Sanft', even: 'Mittel', fierce: 'Grimmig', gentleSays: 'Stürmt los, übersieht seine besten Hiebe und verdient weniger Gold', evenSays: 'Wägt jeden Hieb ab, zu gleichen Bedingungen',
+    fierceSays: 'Denkt ganze Runden durch, und deine Antwort darauf', versus: '{a} gegen {b}', colon: '{a}: {b}', t0: 'Nordisch', t1: 'König Artus', t2: 'Griechisch', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'König Artus',
+    hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olymp', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Heiliger Gral', power2: 'Blitz des Zeus', power3: 'Prahlerei des Helden',
+    says0: 'Alle deine Einheiten ziehen 1 weiter und haben diese Runde 1 Angriff mehr', says1: 'Alle deine Einheiten heilen 3', says2: 'Trifft den stärksten Gegner mit 8',
+    says3: 'Deine Einheiten haben diese Runde 1 Angriff mehr und heilen 1', k_hero: 'Held', k_warrior: 'Krieger', k_spear: 'Speerträger', k_archer: 'Bogenschütze', k_rider: 'Reiter', k_ram: 'Rammbock', k_valkyrie: 'Walküre',
+    k_knight: 'Tafelritter', k_pegasus: 'Pegasusreiter', k_crew: 'Langschiff-Mannschaft', k_fafnir: 'Fafnir', n_hero: 'Dein stärkster Kämpfer', n_foeHero: 'Ihr stärkster Kämpfer', n_warrior: 'Feste Frontlinie',
+    n_spear: 'Doppelter Angriff gegen Reiter', n_archer: 'Schießt zwei Felder weit, schwach im Nahkampf', n_rider: 'Schnell, anfällig für Speere', n_ram: 'Bricht Tore',
+    n_valkyrie: 'Fliegt. Rettet einmal einen Verbündeten neben sich vor dem Tod', n_knight: '+1 Angriff je Verbündetem daneben, bis zu 2', n_pegasus: 'Fliegt über Flüsse, Berge und Heere',
+    n_crew: 'Überquert Flüsse. +1 Angriff am Wasser', n_fafnir: 'Greift alle an. Besiege ihn für 10 Gold und 3 Gunst', l_plain: 'Ebene', l_forest: 'Wald', l_hill: 'Hügel', l_peak: 'Berg', l_water: 'Fluss', l_shrine: 'Schrein',
+    l_gate: 'Tor', gateOf: 'Tor von {where}', gold: 'Gold {n}, +{more}', favour: 'Gunst {n}', sites: 'Relikte {n} von {all}, ihre {them}',
+    youHold: { one: 'Du hältst alle Relikte: noch {n} Runde bis zum Sieg', other: 'Du hältst alle Relikte: noch {n} Runden bis zum Sieg' },
+    theyHold: { one: 'Der Gegner hält alle Relikte: noch {n} Runde bis zum Sieg', other: 'Der Gegner hält alle Relikte: noch {n} Runden bis zum Sieg' }, stirsNow: 'Fafnir regt sich: Er erwacht diese Runde',
+    stirs: { one: 'Fafnir regt sich: Er erwacht in {n} Runde', other: 'Fafnir regt sich: Er erwacht in {n} Runden' }, wakes: 'Fafnir erwacht', turn: 'Runde {n}', theirTurn: '{who} zieht', saved: 'GERETTET', recruit: 'Anwerben {R}',
+    undo: 'Zurück {U}', endTurn: 'Runde beenden {E}', price: '{n} Gold', costs: '{what}. Kostet {n} Gunst', ready: '{n} bereit', allDone: 'Alle fertig', cantReach: 'Außer Reichweite: {who}', closer: 'Geh erst näher heran',
+    hitLeft: '{who}: {n} Schaden, noch {left}', hitFells: '{who}: {n} Schaden, besiegt', hitBreaks: 'Tor: {n} Schaden, gebrochen', back: 'Bekommt {n} zurück', noBack: 'Bekommt nichts zurück',
+    helpers: '+{n} Angriff durch Verbündete daneben', stats: 'Angriff {hit} · Abwehr {guard} · Schritte {move} · {note}', gateTheirs: 'Brich es, um zu siegen. Am besten mit Rammböcken · Schießt bis zu zwei Felder weit',
+    gateYours: 'Fällt es, verlierst du die Schlacht · Schießt bis zu zwei Felder weit', noWay: 'Nicht passierbar', enter: 'Kostet {n} zum Betreten', cover: '+{n} Abwehr', free: 'Frei', yours: 'Deins', theirs: 'Ihres',
+    pays: 'Bringt 1 Gold pro Runde, heilt {n}', victory: 'SIEG', defeat: 'NIEDERLAGE', yielded: 'DU GIBST AUF', after: { one: 'Nach {n} Runde', other: 'Nach {n} Runden' }, lostGate: '{who} hat dein Tor gebrochen',
+    lostRelics: '{who} hielt alle Relikte', lostArmy: 'Dein Heer ging verloren', lostYield: 'Die Schlacht ist aufgegeben', wonGate: 'Das feindliche Tor ist gebrochen', wonRelics: 'Du hast alle Relikte gehalten',
+    wonArmy: 'Das feindliche Heer ist geschlagen', fallen: 'Verloren {mine} · Besiegt {theirs}', kMove: 'Den Cursor bewegen', kChoose: 'Eine Einheit wählen, dann wohin sie geht oder wen sie trifft',
+    kMouse: 'Zeigen und klicken; Rechtsklick lässt los', kNext: 'Nächste Einheit, die noch handeln kann', kUndo: 'Den letzten Zug zurücknehmen', kRecruit: 'Am eigenen Tor anwerben, dann 1 bis 6',
+    kPower: 'Die Kraft deiner Legende nutzen, für 4 Gunst', kEnd: 'Deine Runde beenden', rule1: 'Verbündete neben dem Ziel verstärken deinen Hieb. Ein Schritt neben einen Gegner beendet den Zug.',
+    rule2: 'Wald und Hügel schützen. Schreine bringen Gold und heilen. Zeig auf einen Gegner, um seine Reichweite zu sehen.', map: 'Das Land', mine: 'deine Einheit, {what}', foe: 'Gegner, {what}', canGo: 'kann hierher ziehen',
+    canHit: 'kann getroffen werden', health: '{who}, {n} von {all}', struck: '{who}: −{n}, noch {left}', falls: '{who} fällt', claims: 'Schrein genommen: {who}', joins: 'Neu dabei: {who}',
+  },
+};
+// The words every one of these games shares, by language. A game's own words.js wins where both have one.
+const SHARED_WORDS = {
+  en: {
+    language: 'English', auto: 'Automatic', begin: 'Press {Space} to begin', paused: 'PAUSED', resumeKey: 'Press {Esc} to resume', leave: 'Press {Q} to go back to Game Vibes', again: 'Press {Space} to play again', newBest: 'New best!', best: 'BEST',
+    controls: 'CONTROLS', arrows: 'Arrows / WASD', mouse: 'Mouse', space: 'Space / Enter', kPause: 'Pause, resume, back to all games', kMute: 'Sound on or off', kOptions: 'Options, when paused or on the title', kInfo: 'Read out where things stand', close: 'Press any key to close',
+    options: 'OPTIONS', optionsKey: 'Options {O}', optLanguage: 'Language', optMotion: 'Movement', motionAuto: 'As the system says', motionLess: 'Less', motionFull: 'Full', optGlow: 'Glow', optSound: 'Sound', on: 'On', off: 'Off', optLog: 'Log', showLog: 'Show', saveLog: 'Save as a file', logSays: 'What happened lately. It stays on this computer unless you share it.', back: 'Press {Esc} to go back',
+    broken: 'Something went wrong. Your game is saved: the log in the options says more.', lostGraphics: 'The graphics stopped for a moment', no3d: 'NO 3D', no3dSays: 'This game needs WebGL, and the browser could not start it on this computer.',
+  },
+  pt: {
+    language: 'Português', auto: 'Automático', begin: 'Pressione {Space} para começar', paused: 'PAUSA', resumeKey: 'Pressione {Esc} para continuar', leave: 'Pressione {Q} para voltar ao Game Vibes', again: 'Pressione {Space} para jogar de novo', newBest: 'Novo recorde!', best: 'RECORDE',
+    controls: 'CONTROLES', arrows: 'Setas / WASD', mouse: 'Mouse', space: 'Espaço / Enter', kPause: 'Pausar, continuar, voltar à lista de jogos', kMute: 'Ligar ou desligar o som', kOptions: 'Opções, na pausa ou no início', kInfo: 'Ler em voz alta a situação do jogo', close: 'Pressione qualquer tecla para fechar',
+    options: 'OPÇÕES', optionsKey: 'Opções {O}', optLanguage: 'Idioma', optMotion: 'Movimento', motionAuto: 'Como no sistema', motionLess: 'Menos', motionFull: 'Completo', optGlow: 'Brilho', optSound: 'Som', on: 'Ligado', off: 'Desligado', optLog: 'Registro', showLog: 'Mostrar', saveLog: 'Salvar em arquivo', logSays: 'O que aconteceu há pouco. Fica neste computador, a menos que você compartilhe.', back: 'Pressione {Esc} para voltar',
+    broken: 'Algo deu errado. Seu jogo está salvo: o registro nas opções diz mais.', lostGraphics: 'Os gráficos pararam por um momento', no3d: 'SEM 3D', no3dSays: 'Este jogo precisa de WebGL, e o navegador não conseguiu iniciá-lo neste computador.',
+  },
+  es: {
+    language: 'Español', auto: 'Automático', begin: 'Pulsa {Space} para empezar', paused: 'PAUSA', resumeKey: 'Pulsa {Esc} para seguir', leave: 'Pulsa {Q} para volver a Game Vibes', again: 'Pulsa {Space} para jugar otra vez', newBest: '¡Nuevo récord!', best: 'RÉCORD',
+    controls: 'CONTROLES', arrows: 'Flechas / WASD', mouse: 'Ratón', space: 'Espacio / Intro', kPause: 'Pausar, seguir, volver a la lista de juegos', kMute: 'Activar o quitar el sonido', kOptions: 'Opciones, en la pausa o al inicio', kInfo: 'Leer en voz alta cómo va el juego', close: 'Pulsa cualquier tecla para cerrar',
+    options: 'OPCIONES', optionsKey: 'Opciones {O}', optLanguage: 'Idioma', optMotion: 'Movimiento', motionAuto: 'Como el sistema', motionLess: 'Menos', motionFull: 'Completo', optGlow: 'Resplandor', optSound: 'Sonido', on: 'Sí', off: 'No', optLog: 'Registro', showLog: 'Mostrar', saveLog: 'Guardar en un archivo', logSays: 'Lo que ha pasado hace poco. Se queda en este ordenador salvo que lo compartas.', back: 'Pulsa {Esc} para volver',
+    broken: 'Algo ha fallado. Tu partida está guardada: el registro, en las opciones, dice más.', lostGraphics: 'Los gráficos se han parado un momento', no3d: 'SIN 3D', no3dSays: 'Este juego necesita WebGL y el navegador no ha podido iniciarlo en este ordenador.',
+  },
+  fr: {
+    language: 'Français', auto: 'Automatique', begin: 'Appuyez sur {Space} pour commencer', paused: 'PAUSE', resumeKey: 'Appuyez sur {Esc} pour reprendre', leave: 'Appuyez sur {Q} pour revenir à Game Vibes', again: 'Appuyez sur {Space} pour rejouer', newBest: 'Nouveau record !', best: 'RECORD',
+    controls: 'COMMANDES', arrows: 'Flèches / WASD', mouse: 'Souris', space: 'Espace / Entrée', kPause: 'Pause, reprise, retour à la liste des jeux', kMute: 'Activer ou couper le son', kOptions: 'Options, en pause ou à l’accueil', kInfo: 'Lire à voix haute où en est la partie', close: 'Appuyez sur une touche pour fermer',
+    options: 'OPTIONS', optionsKey: 'Options {O}', optLanguage: 'Langue', optMotion: 'Mouvement', motionAuto: 'Comme le système', motionLess: 'Réduit', motionFull: 'Complet', optGlow: 'Halo', optSound: 'Son', on: 'Oui', off: 'Non', optLog: 'Journal', showLog: 'Afficher', saveLog: 'Enregistrer dans un fichier', logSays: 'Ce qui s’est passé récemment. Il reste sur cet ordinateur, sauf si vous le partagez.', back: 'Appuyez sur {Esc} pour revenir',
+    broken: 'Un problème est survenu. Votre partie est sauvegardée : le journal, dans les options, en dit plus.', lostGraphics: 'L’affichage s’est arrêté un instant', no3d: 'PAS DE 3D', no3dSays: 'Ce jeu a besoin de WebGL, que le navigateur n’a pas pu démarrer sur cet ordinateur.',
+  },
+  de: {
+    language: 'Deutsch', auto: 'Automatisch', begin: '{Space} drücken, um zu beginnen', paused: 'PAUSE', resumeKey: 'Weiter mit {Esc}', leave: 'Mit {Q} zurück zu Game Vibes', again: 'Mit {Space} noch einmal spielen', newBest: 'Neuer Rekord!', best: 'REKORD',
+    controls: 'STEUERUNG', arrows: 'Pfeile / WASD', mouse: 'Maus', space: 'Leertaste / Enter', kPause: 'Pause, weiter, zurück zur Spieleliste', kMute: 'Ton an oder aus', kOptions: 'Optionen, in der Pause oder am Anfang', kInfo: 'Den Spielstand vorlesen', close: 'Zum Schließen eine Taste drücken',
+    options: 'OPTIONEN', optionsKey: 'Optionen {O}', optLanguage: 'Sprache', optMotion: 'Bewegung', motionAuto: 'Wie im System', motionLess: 'Weniger', motionFull: 'Voll', optGlow: 'Leuchten', optSound: 'Ton', on: 'An', off: 'Aus', optLog: 'Protokoll', showLog: 'Zeigen', saveLog: 'Als Datei speichern', logSays: 'Was zuletzt geschah. Es bleibt auf diesem Computer, solange du es nicht teilst.', back: 'Zurück mit {Esc}',
+    broken: 'Etwas ist schiefgegangen. Dein Spiel ist gespeichert: Mehr steht im Protokoll in den Optionen.', lostGraphics: 'Die Grafik hat kurz ausgesetzt', no3d: 'KEIN 3D', no3dSays: 'Dieses Spiel braucht WebGL, und der Browser konnte es auf diesem Computer nicht starten.',
+  },
+};
+for (const [lang, words] of Object.entries(SHARED_WORDS)) WORDS[lang] = { ...words, ...WORDS[lang] };
+// ---- What happened -------------------------------------------------------------------------------
+// Kept in memory, with the last part saved for the next start, so a bug report has something to go on. Nothing
+// is sent anywhere: the player can read it, and save it as a file, from the options.
+const _book = logbook(() => performance.now(), 300);
+const log = (level, event, data) => _book.add(level, event, data);
+function _keepLog() { if (!FIXED_SEED) saved.set('log', _book.lines().slice(-100)); }
+addEventListener('error', event => { log('error', event.message, { stack: event.error?.stack?.split('\n').slice(0, 4) }); _keepLog(); });
+addEventListener('unhandledrejection', event => { log('error', 'promise', { reason: String(event.reason?.stack ?? event.reason).split('\n').slice(0, 4) }); _keepLog(); });
+addEventListener('pagehide', () => _keepLog());
 // =============================================================================
-// THE FRAME, PART ONE: what the game builds on. Keep it; change only ACTIONS, the camera,
-// the lights and the fog. The game may use: renderer, scene, camera, sun, fitCamera, saved,
+// THE FRAME, PART ONE: what the game builds on. The same in every one of these games.
+// The game may use: renderer, scene, camera, sun, fitCamera, saved,
 // FIXED_SEED, random, isHeld, wasPressed, pointer, wasClicked, pick, pickPlane, sound, noise,
 // score, best, state, shake, $. Names starting with _ are the frame's alone.
 // =============================================================================
@@ -152,7 +428,7 @@ for (const [key, value] of Object.entries(PALETTE)) document.documentElement.sty
 // Saved data. Storage can fail or hold junk; the game must still run.
 const saved = {
   get(key, fallback) { try { const v = JSON.parse(localStorage.getItem(`omarchy-game:${NAME}:${key}`)); return v ?? fallback; } catch { return fallback; } },
-  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch {} },
+  set(key, value) { try { localStorage.setItem(`omarchy-game:${NAME}:${key}`, JSON.stringify(value)); } catch (error) { log('warn', 'save failed', { key, error: error.name }); } },
   remove(key) { try { localStorage.removeItem(`omarchy-game:${NAME}:${key}`); } catch {} },
 };
 
@@ -172,7 +448,8 @@ try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
 } catch (error) {
   for (const screen of document.querySelectorAll('.screen, #hud')) screen.remove();
-  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1>NO 3D</h1><p>This game needs WebGL, and the browser could not start it on this computer.</p><p class="dim"></p></div></div>');
+  document.body.insertAdjacentHTML('beforeend', '<div class="screen show"><div><h1></h1><p></p><p class="dim"></p></div></div>');
+  const text = speaker(WORDS, pickLanguage(WORDS, navigator.languages)), box = document.querySelector('.screen > div').children; box[0].textContent = text('no3d'); box[1].textContent = text('no3dSays');
   document.querySelector('.screen .dim').textContent = error.message;
   addEventListener('keydown', event => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -235,12 +512,6 @@ addEventListener('resize', () => {
 
 // Keys. isHeld() is what is down now. wasPressed() is what went down since it was last asked: once per
 // frame for the screens, and once per simulation step inside update(), so a press is never lost or doubled.
-const ACTIONS = {
-  left: ['ArrowLeft', 'a'], right: ['ArrowRight', 'd'], up: ['ArrowUp', 'w'], down: ['ArrowDown', 's'],
-  action: ['Space', 'Enter'], pause: ['Escape', 'p'], leave: ['q'], mute: ['m'], help: ['/', '?'],
-  next: ['Tab', 'n'], undo: ['u'], end: ['e'], recruit: ['r'], power: ['f'],
-  one: ['Digit1'], two: ['Digit2'], three: ['Digit3'], four: ['Digit4'], five: ['Digit5'], six: ['Digit6'],
-};
 const keyBinding = event => {
   const key = event.key.toLowerCase();
   return /^[a-z/?]$/.test(key) ? key : event.code;
@@ -250,6 +521,7 @@ let _inStep = false;
 const isHeld = action => [..._held.values()].some(key => ACTIONS[action].includes(key));
 const wasPressed = action => ACTIONS[action].some(key => (_inStep ? _stepPressed : _pressed).has(key));
 addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || (event.target.closest?.('button, select, textarea') && ['Enter', 'Space', 'Tab'].includes(event.code))) return;   // that key is for the browser, or for the button in focus
   const key = (event.repeat && _held.get(event.code)) || keyBinding(event);
   if (Object.values(ACTIONS).flat().includes(key)) event.preventDefault();
   const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(key));
@@ -257,8 +529,19 @@ addEventListener('keydown', event => {
   _held.set(event.code, key);
   _unlockSound();
 });
+addEventListener('click', () => _unlockSound());
 addEventListener('keyup', event => _held.delete(event.code));
 addEventListener('blur', () => _held.clear());
+
+// A gamepad presses the keys PAD gives for its buttons, and the arrows for its stick.
+let _padHeld = new Set();
+function _readPad() {
+  let pads = []; try { pads = [...navigator.getGamepads()]; } catch {}
+  const now = padKeys(pads, { 0: 'Space', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', ...PAD });
+  for (const key of now) { if (!_padHeld.has(key)) { _pressed.add(key); _stepPressed.add(key); } _held.set(`pad ${key}`, key); }
+  for (const key of _padHeld) if (!now.has(key)) _held.delete(`pad ${key}`);
+  _padHeld = now;
+}
 
 // The mouse, for games that want it. pointer.x/y run -1..1 across the window; wasClicked(button) works
 // like wasPressed (0 left, 1 middle, 2 right); pick(objects) is the nearest hit under the pointer, or null.
@@ -279,9 +562,16 @@ function pickPlane(y = 0) {
 
 // Sound, synthesized so the game stays one file. Browsers allow it only after a key press or click.
 let _audio = null, _muted = saved.get('muted', false);
+let _limiter = null;
 function _unlockSound() {
   try { _audio ??= new AudioContext(); _audio.resume(); } catch {}
 }
+// Everything heard goes through here, so many sounds at once never crackle.
+function speakers() {
+  if (!_limiter) { _limiter = _audio.createDynamicsCompressor(); _limiter.threshold.value = -14; _limiter.ratio.value = 8; _limiter.attack.value = 0.003; _limiter.release.value = 0.2; _limiter.connect(_audio.destination); }
+  return _limiter;
+}
+let _hiss = null;                          // one second of noise, made once
 function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volume = 0.15) {
   if (_muted || _audio?.state !== 'running') return;
   const t = _audio.currentTime, osc = _audio.createOscillator(), gain = _audio.createGain();
@@ -290,37 +580,120 @@ function sound(freq = 440, seconds = 0.1, type = 'square', slideTo = freq, volum
   osc.frequency.exponentialRampToValueAtTime(Math.max(1, slideTo), t + seconds);
   gain.gain.setValueAtTime(volume, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-  osc.connect(gain).connect(_audio.destination);
+  osc.connect(gain).connect(speakers());
   osc.start(t);
   osc.stop(t + seconds);
 }
 // Noise for knocks, thuds, explosions and mechanical clicks: lower `tone` sounds duller.
 function noise(seconds = 0.15, volume = 0.2, tone = 2000) {
   if (_muted || _audio?.state !== 'running') return;
-  const t = _audio.currentTime, buffer = _audio.createBuffer(1, Math.ceil(_audio.sampleRate * seconds), _audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  if (!_hiss) { _hiss = _audio.createBuffer(1, _audio.sampleRate, _audio.sampleRate); const data = _hiss.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1; }
+  const t = _audio.currentTime;
   const source = _audio.createBufferSource(), filter = _audio.createBiquadFilter(), gain = _audio.createGain();
-  source.buffer = buffer;
+  source.buffer = _hiss; source.loop = true;
   filter.type = 'lowpass';
   filter.frequency.value = tone;
   gain.gain.setValueAtTime(volume, t);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-  source.connect(filter).connect(gain).connect(_audio.destination);
-  source.start(t);
+  source.connect(filter).connect(gain).connect(speakers());
+  source.start(t, Math.random()); source.stop(t + seconds);
 }
 
 const $ = id => document.getElementById(id);
 let state = 'title', score = 0, best = saved.get('best', null), shake = 0;
 let _helpFrom = 'title';
 
-// =============================================================================
-// THE GAME — Four Legends: War of the Relics. A hex battle: break the other side's gate.
-// Rules first (they touch only g, so whole battles can be played without drawing), then the
-// computer's turn, then building, then what the player does, then drawing.
-// =============================================================================
-const { clamp, lerp, damp } = THREE.MathUtils, TAU = Math.PI * 2, DARK = PALETTE.mode === 'dark';
-const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+// ---- For everyone: languages, options, screen readers, and when something breaks -----------------
+const comfort = { motion: 'auto', glow: true, ...saved.get('comfort', {}) }, _still = matchMedia('(prefers-reduced-motion: reduce)');
+const calm = () => comfort.motion === 'auto' ? _still.matches : comfort.motion === 'less';
+// A browser may go on reporting the language it was first opened in; Intl follows the desktop's.
+const LANG = pickLanguage(WORDS, [saved.get('lang', null), Intl.DateTimeFormat().resolvedOptions().locale, ...navigator.languages].filter(Boolean)), say = speaker(WORDS, LANG);
+document.documentElement.lang = LANG;
+
+// Texts name keys as {Space}, and those show as keys. Other gaps are filled in as usual.
+const _KEY = /\{(Space|Esc|← →|\?|[A-Z])\}/;
+function fill(el, key, gaps) { el.replaceChildren(...say(key, gaps).split(_KEY).map((part, i) => { if (i % 2 === 0) return part; const k = document.createElement('span'); k.className = 'key'; k.textContent = part; return k; })); }
+const spoken = (key, gaps) => say(key, gaps).replace(/[{}]/g, '');
+const put_ = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
+
+// Colours for words, moved toward black or white where the theme's own would be hard to read.
+{
+  const { background: ground, foreground, accent } = PALETTE, text = readable(foreground, ground, 7), root = document.documentElement.style;
+  root.setProperty('--text', text); root.setProperty('--bright', readable(accent, ground, 4.5)); root.setProperty('--soft', readable(blend(foreground, ground, 0.35), ground, 4.5)); root.setProperty('--edge', readable(blend(foreground, ground, 0.6), ground, 3));
+  for (const name of ['red', 'orange', 'yellow', 'green']) root.setProperty(`--${name}-text`, readable(PALETTE[name], ground, 4.5));
+  const style = document.createElement('style'); style.textContent = `
+    body { color: var(--text); font-family: ui-monospace, "JetBrainsMono Nerd Font", monospace, sans-serif; } .key, .screen h1, button b { color: var(--bright); } .dim { color: var(--soft); }
+    button { color: var(--text); border-color: var(--edge); } .row, #hud, #panel { flex-wrap: wrap; } .screen { overflow: auto; } .screen > div { margin: auto; max-width: min(92vw, 1000px); box-sizing: border-box; outline: none; }
+    :focus-visible { outline: 3px solid var(--bright); outline-offset: 2px; } button.plain { background: none; border: none; padding: 4px 10px; font-size: 18px; } .away { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    #options .row { align-items: center; justify-content: flex-start; margin: 10px 0; } #options .row > span { width: 7.5em; text-align: right; margin-inline-end: 8px; } #log { width: min(80vw, 860px); height: 34vh; font: 13px monospace; background: var(--background); color: var(--text); pointer-events: auto; }
+    @media (max-height: 640px) { .screen > div { padding: 12px 24px; } .screen h1 { font-size: 34px; margin-bottom: 4px; } .screen p, button { font-size: 15px; } .row { margin: 5px 0 !important; } }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`; document.head.append(style);
+  document.body.insertAdjacentHTML('beforeend', '<div id="live" class="away" aria-live="polite" aria-atomic="true"></div><div id="alert" class="away" aria-live="assertive" aria-atomic="true"></div><div id="mirror" class="away" role="group"></div><div id="options" class="screen"><div><h1 data-say="options"></h1><div id="settings"></div><p id="log-says" class="dim" data-say="logSays" hidden></p><textarea id="log" readonly hidden></textarea><p class="dim" data-say="back"></p></div></div>');
+}
+const SCREENS = ['title', 'paused', 'over', 'help', 'options'];
+for (const id of SCREENS) { const box = $(id).firstElementChild, head = box.querySelector('h1'); head.id ||= `${id}-name`; box.tabIndex = -1; box.setAttribute('role', 'dialog'); box.setAttribute('aria-labelledby', head.id); }
+$('over').firstElementChild.setAttribute('aria-describedby', 'over-detail'); $('log').setAttribute('aria-label', say('optLog')); renderer.domElement.setAttribute('aria-hidden', 'true');
+for (const el of document.querySelectorAll('[data-say]')) fill(el, el.dataset.say);
+
+// Whatever is behind a screen can't be reached while it is up, and the screen is read out as it opens.
+function _attend() {
+  for (const el of document.body.children) if (el.id && !['live', 'alert'].includes(el.id)) el.inert = SCREENS.includes(el.id) ? !el.classList.contains('show') : state !== 'playing';
+  const open = document.querySelector('.screen.show > div'); if (open) { if (!open.contains(document.activeElement)) open.focus({ preventScroll: true }); } else if (_reading) _aimed(); else document.activeElement?.blur();
+}
+
+// tell: read out when there is a pause. urge: read out at once, for the answer to a key.
+const _polite = caller(0.5), _urgent = caller(0.05), tell = text => _polite.say(text), urge = text => _urgent.say(text);
+function _announce(dt) { for (const [voice, id] of [[_polite, 'live'], [_urgent, 'alert']]) { const text = voice.next(dt); if (text) $(id).textContent = text; } }
+
+// The board again as buttons, for screen readers: name says what it is, cells what is on each spot. Arrow keys
+// move the game's own cursor, and the focus follows it once the player has gone into the board.
+let _reading = false, _spot = 0, _pressSpot = null;
+$('mirror').addEventListener('focusin', () => { _reading = true; }); $('mirror').addEventListener('focusout', event => { if (event.relatedTarget) _reading = false; });
+function mirror(name, cells, at, press) {
+  const box = $('mirror'); box.setAttribute('aria-label', name); _spot = at; _pressSpot = press;
+  while (box.children.length > cells.length) box.lastChild.remove();
+  while (box.children.length < cells.length) { const b = document.createElement('button'), i = box.children.length; b.onclick = () => _pressSpot(i); box.append(b); }
+  cells.forEach((text, i) => { const b = box.children[i]; if (b.textContent !== text) b.textContent = text; b.tabIndex = i === at ? 0 : -1; }); if (_reading && state === 'playing') _aimed();
+}
+function _aimed() { $('mirror').children[_spot]?.focus({ preventScroll: true }); }
+
+// Options, from the title, the pause screen and the end.
+let _optionsFrom = 'title';
+function _setting(name, choices, at, act) {
+  const row = document.createElement('div'), label = document.createElement('span'); row.className = 'row'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', name); label.textContent = name; row.append(label);
+  choices.forEach((text, n) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { act(n); mark(n); }; row.append(b); });
+  const mark = on => [...row.querySelectorAll('button')].forEach((b, n) => { b.classList.toggle('on', n === on); if (on >= 0) b.setAttribute('aria-pressed', n === on); }); mark(at); $('settings').append(row);
+}
+const _comfortable = (key, value) => { comfort[key] = value; saved.set('comfort', comfort); };
+function openOptions() {
+  _optionsFrom = state; $('settings').replaceChildren(); $('log').hidden = $('log-says').hidden = true; const langs = Object.keys(SHARED_WORDS);
+  _setting(say('optLanguage'), [say('auto'), ...langs.map(l => SHARED_WORDS[l].language)], langs.indexOf(saved.get('lang', null)) + 1, n => { if (n) saved.set('lang', langs[n - 1]); else saved.remove('lang'); location.reload(); });
+  _setting(say('optMotion'), [say('motionAuto'), say('motionLess'), say('motionFull')], ['auto', 'less', 'full'].indexOf(comfort.motion), n => _comfortable('motion', ['auto', 'less', 'full'][n]));
+  if (PALETTE.mode === 'dark') _setting(say('optGlow'), [say('on'), say('off')], comfort.glow ? 0 : 1, n => _comfortable('glow', n === 0));
+  _setting(say('optSound'), [say('on'), say('off')], _muted ? 1 : 0, n => { _muted = n === 1; saved.set('muted', _muted); });
+  if (typeof gameOptions === 'function') gameOptions(_setting);
+  _setting(say('optLog'), [say('showLog'), say('saveLog')], -1, n => { const text = _report(); if (!n) { $('log').hidden = $('log-says').hidden = false; $('log').value = text; $('log').focus(); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = `${NAME}-log.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); });
+  show('options');
+}
+function closeOptions() { show(_optionsFrom); }
+$('options').addEventListener('keydown', event => { const by = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]; if (!by || event.target.id === 'log') return; const all = [...$('settings').querySelectorAll('button')], i = all.indexOf(document.activeElement); all[(i + by + all.length) % all.length].focus(); });
+for (const [id, act] of [['begin', () => startRound()], ['resume', () => startRound()], ['again', () => startRound()], ['go-on', () => show('playing')], ['leave', () => history.back()], ['to-options', () => openOptions()], ['to-options-too', () => openOptions()]]) if ($(id)) $(id).onclick = act;
+
+// When something breaks the player is told, once, and the game goes on if it can.
+const _before = saved.get('log', []), _faults = new Set();
+function _report() { const gl = renderer.getContext(); return [`${NAME}, ${LANG}, ${PALETTE.mode}, ${gl.getParameter(gl.RENDERER)}, ${innerWidth}×${innerHeight} at ${renderer.getPixelRatio().toFixed(2)}`, '--- last time', ..._before, '--- now', ..._book.lines()].join('\n'); }
+function _failed(error) {
+  if (_faults.has(error.message)) return; _faults.add(error.message); log('error', error.message, { stack: error.stack?.split('\n').slice(0, 4) }); _keepLog(); console.error(error);
+  if (typeof herald === 'function') herald(say('broken'), 6);
+}
+renderer.domElement.addEventListener('webglcontextlost', () => { log('warn', 'graphics lost'); if (state === 'playing') show('paused'); });
+renderer.domElement.addEventListener('webglcontextrestored', () => { log('info', 'graphics back'); renderer.shadowMap.needsUpdate = true; tell(say('lostGraphics')); });
+
+// Less sharp while the computer can't keep up. Not with a fixed seed, whose pictures are compared.
+let sharpness = 1; const _pace = pacer();
+function _sharpen(dt) { if (FIXED_SEED) return; const share = _pace(dt); if (share === sharpness) return; sharpness = share; log('info', 'sharpness', share); fitPixels(); }
+// The rules of War of the Relics and its computer player. No drawing in here, so all of it can be tested.
+// Everything works on g, the battle. build.mjs puts this file into index.html without the word `export`.
 
 // ---- Rules: the map ------------------------------------------------------------------------------
 // Rows are offset hexes, 13 wide and 12 wide by turns, so the map looks the same from either end.
@@ -332,67 +705,74 @@ const NEAR = HEX.map(h => HEX.filter(o => gap(h.i, o.i) === 1).map(o => o.i));
 const opposite = i => HEX.length - 1 - i;
 const GATES = [at(0, 4), at(12, 4)];
 const TERRAIN = {
-  plain: { name: 'Plains', cost: 1, guard: 0 }, forest: { name: 'Forest', cost: 2, guard: 1.5 }, hill: { name: 'Hill', cost: 2, guard: 1 },
-  peak: { name: 'Mountain', cost: 99, guard: 0 }, water: { name: 'River', cost: 99, guard: 0 }, shrine: { name: 'Shrine', cost: 1, guard: 0 }, gate: { name: 'Gate', cost: 99, guard: 0 },
+  plain: { cost: 1, guard: 0 }, forest: { cost: 2, guard: 1.5 }, hill: { cost: 2, guard: 1 },
+  peak: { cost: 99, guard: 0 }, water: { cost: 99, guard: 0 }, shrine: { cost: 1, guard: 0 }, gate: { cost: 99, guard: 0 },
 };
 const HEAL = 3, GATE_HP = 18, GATE_GUARD = 4, GATE_ARROW = 3;
 const KIND = {
-  hero: { name: 'Hero', hp: 16, hit: 6, guard: 3, move: 4, range: 1, worth: 9, note: 'Your strongest fighter' },
-  warrior: { name: 'Warrior', hp: 11, hit: 4, guard: 2, move: 3, range: 1, worth: 4, note: 'Steady front line' },
-  spear: { name: 'Spearman', hp: 11, hit: 3, guard: 3, move: 3, range: 1, worth: 4, note: 'Double attack against riders' },
-  archer: { name: 'Archer', hp: 7, hit: 4, guard: 1, move: 3, range: 2, worth: 5, note: 'Shoots two hexes, weak up close' },
-  rider: { name: 'Rider', hp: 10, hit: 5, guard: 1, move: 5, range: 1, worth: 5, note: 'Fast, open to spears' },
-  ram: { name: 'Ram', hp: 12, hit: 1, guard: 2, move: 2, range: 1, worth: 6, note: 'Breaks gates' },
-  valkyrie: { name: 'Valkyrie', hp: 9, hit: 4, guard: 2, move: 4, range: 1, worth: 6, fly: true, note: 'Flies. Once, saves an ally beside her from death' },
-  knight: { name: 'Table knight', hp: 10, hit: 4, guard: 2, move: 3, range: 1, worth: 6, note: '+1 attack for each ally beside him, up to 2' },
-  pegasus: { name: 'Pegasus rider', hp: 9, hit: 5, guard: 1, move: 5, range: 1, worth: 6, fly: true, note: 'Flies over rivers, mountains and armies' },
-  crew: { name: 'Longship crew', hp: 10, hit: 4, guard: 2, move: 4, range: 1, worth: 6, swims: true, note: 'Crosses rivers. +1 attack beside water' },
-  fafnir: { name: 'Fafnir', hp: 24, hit: 6, guard: 3, move: 4, range: 1, worth: 12, fly: true, note: 'Attacks everyone. Slay him for 10 gold and 3 favour' },
+  hero: { hp: 16, hit: 6, guard: 3, move: 4, range: 1, worth: 9 },
+  warrior: { hp: 11, hit: 4, guard: 2, move: 3, range: 1, worth: 4 },
+  spear: { hp: 11, hit: 3, guard: 3, move: 3, range: 1, worth: 4 },
+  archer: { hp: 7, hit: 4, guard: 1, move: 3, range: 2, worth: 5 },
+  rider: { hp: 10, hit: 5, guard: 1, move: 5, range: 1, worth: 5 },
+  ram: { hp: 12, hit: 1, guard: 2, move: 2, range: 1, worth: 6 },
+  valkyrie: { hp: 9, hit: 4, guard: 2, move: 4, range: 1, worth: 6, fly: true },
+  knight: { hp: 10, hit: 4, guard: 2, move: 3, range: 1, worth: 6 },
+  pegasus: { hp: 9, hit: 5, guard: 1, move: 5, range: 1, worth: 6, fly: true },
+  crew: { hp: 10, hit: 4, guard: 2, move: 4, range: 1, worth: 6, swims: true },
+  fafnir: { hp: 24, hit: 6, guard: 3, move: 4, range: 1, worth: 12, fly: true },
 };
 const MUSTER = [['hero', 1, 4], ['warrior', 2, 3], ['warrior', 2, 5], ['spear', 1, 5], ['archer', 1, 3], ['archer', 1, 6], ['rider', 1, 2], ['ram', 0, 5]];
 const TALES = [
-  { pick: 'Norse', people: 'The Norse', hero: 'Sigurd', gate: 'Midgard', unique: 'valkyrie', color: PALETTE.orange, power: 'Gjallarhorn', says: 'All your units move 1 further and gain 1 attack this turn' },
-  { pick: 'King Arthur', people: "Arthur's knights", hero: 'King Arthur', gate: 'Camelot', unique: 'knight', color: PALETTE.blue, power: 'Holy Grail', says: 'All your units heal 3' },
-  { pick: 'Greek myth', people: 'The Greeks', hero: 'Perseus', gate: 'Olympus', unique: 'pegasus', color: PALETTE.yellow, power: "Zeus's bolt", says: 'Strikes the strongest enemy for 8' },
-  { pick: 'Beowulf', people: 'The Geats', hero: 'Beowulf', gate: 'Heorot', unique: 'crew', color: PALETTE.magenta, power: "Hero's boast", says: 'Your units gain 1 attack this turn and heal 1' },
+  { unique: 'valkyrie', color: 'orange' },
+  { unique: 'knight', color: 'blue' },
+  { unique: 'pegasus', color: 'yellow' },
+  { unique: 'crew', color: 'magenta' },
 ];
-const LEVELS = ['Gentle', 'Even', 'Fierce'], PRICE = { warrior: 4, spear: 4, archer: 5, rider: 6, ram: 6, unique: 7 }, FAVOUR = 4, ARMY = 12, WAKES = 6, HOLD = 4;
-const tale = side => TALES[g.who[side]] ?? { hero: 'Fafnir', people: 'Fafnir', color: PALETTE.red };
+const DRAGON = { color: 'red' };
+const PRICE = { warrior: 4, spear: 4, archer: 5, rider: 6, ram: 6, unique: 7 }, FAVOUR = 4, ARMY = 12, WAKES = 6, HOLD = 4;
+const tale = side => TALES[g.who[side]] ?? DRAGON;
 const owned = side => Object.values(g.own).filter(s => s === side).length;
-let g;                                    // the battle: { turn, side, who, level, land, units, gates, own, gold, favour, hold, boost, woken, over }
+const use = battle => { g = battle; };
+let g;                             // the battle: { turn, side, who, level, land, units, gates, own, gold, favour, hold, boost, woken, over }
 
 function newMap() {
   for (;;) {
-    const land = HEX.map(() => 'plain'), set = (i, kind) => { if (i >= 0) { land[i] = kind; land[opposite(i)] = kind; } };
+    const land = HEX.map(() => 'plain'), set = (i, kind) => { land[i] = land[opposite(i)] = kind; };
     set(at(6, 0), 'water'); set(at(random() < 0.5 ? 5 : 6, 2), 'water'); set(at(5, 3), 'water');
     if (random() < 0.5) set(at(6, 3), 'water');
     set(at(6, 4), 'shrine'); set(at(random() < 0.5 ? 5 : 6, 1), 'shrine');
-    const free = HEX.filter(h => h.i < HEX.length / 2 && land[h.i] === 'plain' && gap(h.i, GATES[0]) > 2 && gap(h.i, GATES[1]) > 2).map(h => h.i);
+    const free = HEX.slice(0, at(6, 4)).filter(h => land[h.i] === 'plain' && gap(h.i, GATES[0]) > 2 && gap(h.i, GATES[1]) > 2).map(h => h.i);
     for (const [kind, count] of [['peak', 3], ['forest', 10], ['hill', 6]]) for (let n = 0; n < count && free.length; n++) set(free.splice(Math.floor(random() * free.length), 1)[0], kind);
     land[GATES[0]] = land[GATES[1]] = 'gate';
-    const reach = field(land, GATES[1]);
-    if (HEX.every(h => TERRAIN[land[h.i]].cost > 9 || reach[h.i] < 99) && reach[at(1, 4)] < 20) return land;
+    const reach = walk(land, GATES[1]);
+    if (HEX.every(h => solid(land[h.i]) || reach[h.i] !== 99)) return land;                  // no hex is shut off
   }
 }
-// Walking distance from everywhere to one hex, whoever stands in the way.
-function field(land, goal) {
+const solid = kind => TERRAIN[kind].cost === 99;
+// Walking distance from everywhere to one hex, whoever stands in the way; 99 where nobody can walk.
+function walk(land, goal) {
   const far = HEX.map(() => 99), open = [goal]; far[goal] = 0;
   while (open.length) {
     const i = open.shift();
-    for (const n of NEAR[i]) { const cost = far[i] + (i === goal ? 1 : TERRAIN[land[i]].cost); if (TERRAIN[land[n]].cost < 9 && cost < far[n]) { far[n] = cost; open.push(n); } }
+    for (const n of NEAR[i]) { const less = Math.min(far[n], far[i] + (i === goal ? 1 : TERRAIN[land[i]].cost)); if (!solid(land[n]) && less !== far[n]) { far[n] = less; open.push(n); } }
   }
-  for (const h of HEX) if (far[h.i] > 90) far[h.i] = Math.min(...NEAR[h.i].map(n => far[n])) + 1;   // for those who fly or swim
+  return far;
+}
+// The same, with a distance for mountains and rivers too, for those who fly or swim.
+function field(land, goal) {
+  const far = walk(land, goal);
+  for (const h of HEX) if (far[h.i] === 99) far[h.i] = Math.min(...NEAR[h.i].map(n => far[n])) + 1;
   return far;
 }
 function newBattle(who = [0, 1], level = 1, first = 0) {
   const units = [];
   for (const side of [0, 1]) for (const [kind, c, r] of [...MUSTER, [TALES[who[side]].unique, 0, 3]]) { const i = at(c, r); units.push({ id: units.length, side, kind, hp: KIND[kind].hp, at: side ? opposite(i) : i, moved: false, done: false }); }
-  return { turn: 1, side: 0, land: newMap(), units, gates: [GATE_HP, GATE_HP], who, level, own: {}, gold: [first ? 3 : 8, (first ? 8 : 3) + (level === 2 ? 3 : 0)], favour: [0, 0], hold: [0, 0], boost: null, woken: false, over: null };
+  return { turn: 1, side: 0, land: newMap(), units, gates: [GATE_HP, GATE_HP], who, level, own: {}, gold: [first ? 3 : 8, first ? 8 : 3], favour: [0, 0], hold: [0, 0], boost: null, woken: false, over: null };
 }
 
 // ---- Rules: moving and fighting ------------------------------------------------------------------
 const unitAt = i => g.units.find(u => u.at === i);
-const nameOf = u => u.kind === 'hero' ? tale(u.side).hero : KIND[u.kind].name;
 const costFor = (u, i) => { const land = g.land[i], k = KIND[u.kind]; return land === 'gate' ? 99 : k.fly || (k.swims && land === 'water') ? 1 : TERRAIN[land].cost; };
 const paceOf = u => KIND[u.kind].move + (g.boost?.side === u.side ? g.boost.move : 0);
 const beside = (u, i) => g.units.filter(o => o.id !== u.id && o.side === u.side && gap(o.at, i) === 1).length;
@@ -404,7 +784,6 @@ function reachable(u) {
   if (u.moved || u.done) return found;
   const foe = i => { const o = unitAt(i); return o && o.side !== u.side; }, open = [u.at];
   while (open.length) {
-    open.sort((a, b) => found.get(a).cost - found.get(b).cost);
     const i = open.shift(), here = found.get(i);
     if (i !== u.at && NEAR[i].some(foe)) continue;
     for (const n of NEAR[i]) {
@@ -456,7 +835,7 @@ function doMove(u, goal) { const path = pathTo(u, goal); u.at = goal; u.moved = 
 }
 // A unit out of health falls, unless a Valkyrie beside it has her one rescue left.
 function fall(u, by, events) {
-  const saver = g.units.find(o => o.kind === 'valkyrie' && o !== u && !o.spent && o.side === u.side && gap(o.at, u.at) === 1);
+  const saver = g.units.find(o => o.kind === 'valkyrie' && !o.spent && o.side === u.side && gap(o.at, u.at) === 1);
   if (saver) { saver.spent = true; u.hp = 3; events.push({ type: 'heal', id: u.id, hp: 3, saved: true }); return; }
   g.units = g.units.filter(o => o !== u); events.push({ type: 'fall', id: u.id });
   if (by < 2) { g.favour[by] += u.kind === 'fafnir' ? 3 : 1; if (u.kind === 'fafnir') g.gold[by] += 10; }
@@ -478,7 +857,7 @@ function endTurn() {
   if (g.side) { events.push(...dragonTurn()); if (g.over) return events; }
   g.side = 1 - g.side; if (!g.side) g.turn++;
   const side = g.side, sites = g.land.filter(l => l === 'shrine').length;
-  events.push({ type: 'turn', side, turn: g.turn }); g.gold[side] += Math.max(1, 2 + owned(side) + (side ? g.level - 1 : 0));
+  events.push({ type: 'turn', side, turn: g.turn }); g.gold[side] += Math.max(1, 2 + owned(side) + (side && !g.level ? -1 : 0));
   g.hold[side] = owned(side) === sites ? g.hold[side] + 1 : 0; if (g.hold[side] >= HOLD) { g.over = { winner: side, how: 'relics' }; return events; }
   for (const u of g.units.filter(o => o.side === g.side)) {
     u.moved = u.done = false;
@@ -507,22 +886,26 @@ function dragonTurn() {
   const events = best.i === f.at ? [] : doMove(f, best.i); events.push(...doAttack(f, best.foe)); return events;
 }
 // Gold buys units, who stand ready beside the gate next turn. Favour, won by felling enemies, buys the legend's power.
-const musterSpot = side => HEX.filter(h => gap(h.i, GATES[side]) <= 2 && TERRAIN[g.land[h.i]].cost < 9 && !unitAt(h.i)).sort((a, b) => gap(a.i, GATES[side]) - gap(b.i, GATES[side]))[0]?.i ?? -1;
+const musterSpot = side => HEX.filter(h => gap(h.i, GATES[side]) <= 2 && !solid(g.land[h.i]) && !unitAt(h.i)).sort((a, b) => gap(a.i, GATES[side]) - gap(b.i, GATES[side]))[0]?.i ?? -1;
 const kindOf = (side, pick) => pick === 'unique' ? tale(side).unique : pick;
-const canRecruit = (side, pick) => g.gold[side] >= PRICE[pick] && musterSpot(side) >= 0 && g.units.filter(u => u.side === side).length < ARMY;
+const canRecruit = (side, pick) => g.gold[side] >= PRICE[pick] && musterSpot(side) !== -1 && g.units.filter(u => u.side === side).length < ARMY;
 function recruit(side, pick) { const kind = kindOf(side, pick), u = { id: Math.max(0, ...g.units.map(o => o.id)) + 1, side, kind, hp: KIND[kind].hp, at: musterSpot(side), moved: true, done: true }; g.gold[side] -= PRICE[pick]; g.units.push(u); return [{ type: 'join', id: u.id }]; }
 function usePower(side) {
   if (g.favour[side] < FAVOUR) return null; g.favour[side] -= FAVOUR; const events = [{ type: 'power', side }], mine = g.units.filter(u => u.side === side);
   if (g.who[side] === 0) g.boost = { side, move: 1, hit: 1 };
   if (g.who[side] === 3) g.boost = { side, move: 0, hit: 1 };
   const heal = [0, 3, 0, 1][g.who[side]]; if (heal) for (const u of mine) if (u.hp < KIND[u.kind].hp) { u.hp = Math.min(KIND[u.kind].hp, u.hp + heal); events.push({ type: 'heal', id: u.id, hp: u.hp, quick: true }); }
-  if (g.who[side] === 2) { const foe = g.units.filter(u => u.side !== side).sort((a, b) => b.hp - a.hp || a.id - b.id)[0]; if (foe) { const dealt = Math.min(8, foe.hp); foe.hp -= dealt; events.push({ type: 'bolt', to: foe.at, foe: foe.id, dealt, left: foe.hp }); if (!foe.hp) fall(foe, side, events); routed(); } }
+  if (g.who[side] === 2) { const foe = g.units.filter(u => u.side !== side).sort((a, b) => b.hp - a.hp || a.id - b.id)[0]; const dealt = Math.min(8, foe.hp); foe.hp -= dealt; events.push({ type: 'bolt', to: foe.at, foe: foe.id, dealt, left: foe.hp }); if (!foe.hp) fall(foe, side, events); routed(); }
   return events;
 }
 
 // ---- The computer's turn -------------------------------------------------------------------------
+// What a side minds: danger ahead, being hit back, and whom it is after. The gentle computer sees no danger,
+// and starts with its poorest blow.
+const PLAIN = { fear: 1, back: 0.7, prey: null }, CARELESS = { fear: 0, back: 0, prey: null };
+const mindOf = side => side && !g.level ? CARELESS : PLAIN;
 // One unit's best plan: where to stand and whom to strike, weighing blows given, taken and risked.
-function think(u, roads) {
+function think(u, roads, mind = PLAIN) {
   const me = KIND[u.kind], foes = g.units.filter(o => o.side !== u.side), friends = g.units.filter(o => o.side === u.side && o !== u);
   const road = roads[u.side], pack = friends.length ? friends.reduce((sum, o) => sum + road[o.at], 0) / friends.length : 0;
   const raiders = foes.filter(o => gap(o.at, GATES[u.side]) <= 4);
@@ -530,18 +913,18 @@ function think(u, roads) {
   for (const i of stops(u)) {
     const land = TERRAIN[g.land[i]];
     let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) + land.guard * 0.7;
-    if (road[i] < pack - 2.5) place -= (pack - 2.5 - road[i]) * 0.9;            // don't outrun the others
+    place -= Math.max(0, pack - 2.5 - road[i]) * 0.9;            // don't outrun the others
     if (raiders.length && u.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
     if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
     if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - u.hp) * 0.9 + 0.4;
     const risk = foes.reduce((sum, o) => sum + (gap(i, o.at) <= KIND[o.kind].move + KIND[o.kind].range - 1 ? KIND[o.kind].hit : 0), 0);
-    place -= risk * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - 0.5 * u.hp / me.hp);
+    place -= risk * mind.fear * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - 0.5 * u.hp / me.hp);
     for (const foe of [null, ...targets(u, i)]) {
       let score = place;
       if (foe) {
         const f = forecast(u, foe, i);
         if (foe.gate !== undefined) score += f.dealt * 1.5 + (f.left ? 0 : 100);
-        else score += f.dealt * (KIND[foe.kind].worth / 5) + (f.left ? 0 : KIND[foe.kind].worth) - f.back * 0.7 - (f.mine ? 0 : me.worth * 1.2);
+        else score += f.dealt * (KIND[foe.kind].worth / 5) * (foe.kind === mind.prey ? 1.8 : 1) + (f.left ? 0 : KIND[foe.kind].worth) - f.back * mind.back - (f.mine ? 0 : me.worth * 1.2);
         score += 1;
       }
       if (!best || score > best.score) best = { score, u, goal: i, foe };
@@ -550,17 +933,16 @@ function think(u, roads) {
   return best;
 }
 // The next thing the side to play does, or null when it is finished.
-function nextOrder(roads) {
-  const plans = g.units.filter(u => u.side === g.side && !u.done && !u.moved).map(u => think(u, roads));
+function nextOrder(roads, mind = mindOf(g.side)) {
+  const plans = g.units.filter(u => u.side === g.side && !u.done && !u.moved).map(u => think(u, roads, mind));
   if (!plans.length) return null;
   const blows = plans.filter(p => p.foe).sort((a, b) => b.score - a.score);
-  return blows[0] ?? plans.sort((a, b) => roads[g.side][a.u.at] - roads[g.side][b.u.at])[0];
+  return (mind === CARELESS ? blows.at(-1) : blows[0]) ?? plans.sort((a, b) => roads[g.side][a.u.at] - roads[g.side][b.u.at])[0];
 }
 // What the computer does before moving, and once everyone has moved.
 function spend() {
   const side = g.side, mine = g.units.filter(u => u.side === side), hurt = mine.reduce((sum, u) => sum + KIND[u.kind].hp - u.hp, 0);
-  if (g.favour[side] >= FAVOUR && !g.boost && mine.some(u => !u.moved) && (g.who[side] !== 1 || hurt > 9)) return usePower(side);
-  if (mine.some(u => !u.moved)) return null;
+  if (mine.some(u => !u.moved)) return !g.boost && (g.who[side] !== 1 || hurt > 9) ? usePower(side) : null;
   const count = kind => mine.filter(u => u.kind === kind).length, want = !count('ram') ? 'ram' : !count(tale(side).unique) ? 'unique' : ['warrior', 'archer', 'spear', 'rider'].sort((a, b) => count(a) - count(b))[0];
   return canRecruit(side, want) ? recruit(side, want) : null;
 }
@@ -571,6 +953,53 @@ function carryOut({ u, goal, foe }) {
   return events;
 }
 
+// The fierce computer tries whole turns on a copy of the battle, each with other things in mind, looks at how
+// the other side would answer, and keeps the turn that leaves it best off.
+const TRIES = 16, PREY = ['hero', 'archer', 'rider', 'ram', null];
+const mindFor = k => k ? { fear: [0.5, 1, 1.6, 2.4][k % 4], back: [0.4, 0.7, 1, 1.3][k >> 2], prey: PREY[k % 5] } : PLAIN;
+// How a battle stands for a side.
+function standing(side) {
+  const other = 1 - side, sign = u => u.side === side ? 1 : u.side === other ? -1 : 0;
+  if (g.over) return g.over.winner === side ? 1e4 : -1e4;
+  return g.units.reduce((sum, u) => sum + sign(u) * KIND[u.kind].worth * (0.45 + 0.55 * u.hp / KIND[u.kind].hp), 0)
+    + (g.gates[side] - g.gates[other]) * 0.9 + (owned(side) - owned(other)) * 1.5 + (g.hold[side] - g.hold[other]) * 3 + (g.gold[side] - g.gold[other]) * 0.35 + (g.favour[side] - g.favour[other]) * 0.8;
+}
+// Plays the rest of a turn, and tells its orders: 'spend', or { id, goal, foe }.
+function playTurn(roads, mind) {
+  const orders = [], side = g.side;
+  while (!g.over && g.side === side) {
+    const order = spend() ? 'spend' : nextOrder(roads, mind);
+    if (order === 'spend') orders.push(order);
+    else if (order) { orders.push({ id: order.u.id, goal: order.goal, foe: order.foe && (order.foe.id ?? 'gate') }); carryOut(order); }
+    else endTurn();
+  }
+  return orders;
+}
+function foresee(roads, k) {
+  const battle = g, side = g.side;
+  g = structuredClone(battle);
+  const orders = playTurn(roads, mindFor(k));
+  playTurn(roads);
+  const worth = standing(side);
+  g = battle;
+  return { orders, worth };
+}
+function obey(order) {
+  if (order === 'spend') return spend();
+  const u = g.units.find(o => o.id === order.id), foe = order.foe === 'gate' ? { gate: 1 - u.side, at: GATES[1 - u.side] } : g.units.find(o => o.id === order.foe);
+  return carryOut({ u, goal: order.goal, foe });
+}
+
+// ---- Help for the player ------------------------------------------------------------------------
+// The hex to strike from: the one that hurts least, then the best cover, then the shortest walk.
+const standWorth = (f, guard, cost) => f.dealt * 1.5 - f.back * 2 + guard * 0.5 - cost * 0.1;
+function standFor(u, foe) {
+  const all = reachable(u);
+  return stops(u).filter(i => targets(u, i).some(t => t.at === foe.at)).map(i => ({ i, worth: standWorth(forecast(u, foe, i), TERRAIN[g.land[i]].guard, all.get(i).cost) })).sort((a, b) => b.worth - a.worth)[0]?.i ?? -1;
+}
+// A saved battle, or null if it isn't one worth going back to.
+function restore(s) { return s && Array.isArray(s.who) && s.own && s.gold && Array.isArray(s.units) && s.land?.length === HEX.length && s.gates?.length === 2 && !s.over && s.units.every(u => KIND[u.kind] && HEX[u.at]) ? s : null; }
+
 // ---- Glow, music and slow motion -----------------------------------------------------------------
 let composer = null, slow = 0;
 function buildGlow(strength = 0.42, threshold = 0.72) {      // dark themes only: in a light one bloom washes everything out
@@ -580,7 +1009,7 @@ function buildGlow(strength = 0.42, threshold = 0.72) {      // dark themes only
   composer.addPass(new THREE.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new THREE.OutputPass());
 }
 function fitPixels() {                       // a big window on a dense screen draws at a little less than full density
-  const ratio = Math.min(devicePixelRatio, 2, Math.max(0.75, Math.sqrt(4.2e6 / (innerWidth * innerHeight)))); renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio); composer?.setSize(innerWidth, innerHeight);
+  const ratio = sharpness * Math.min(devicePixelRatio, 2, Math.max(0.75, Math.sqrt(4.2e6 / (innerWidth * innerHeight)))); renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio); composer?.setSize(innerWidth, innerHeight);
 }
 const shadows = moving => { renderer.shadowMap.autoUpdate = false; if (moving) renderer.shadowMap.needsUpdate = true; };
 // A quiet score made as it plays: a drone, a plucked harp wandering a mode, a drum when things are tense.
@@ -588,7 +1017,7 @@ const score_ = { bus: null, next: 0, beat: 0, at: 4 };
 function pluck(t, freq, length, volume, type = 'triangle') { const o = _audio.createOscillator(), v = _audio.createGain(); o.type = type; o.frequency.value = freq; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(volume, t + 0.012); if (type === 'sine') v.gain.linearRampToValueAtTime(0, t + length); else v.gain.exponentialRampToValueAtTime(0.0001, t + length); o.connect(v).connect(score_.bus); o.start(t); o.stop(t + length); }
 function music(root, mode, tense, on) {
   if (!_audio || _audio.state !== 'running') return;
-  if (!score_.bus) { const bus = score_.bus = _audio.createGain(), echo = _audio.createDelay(1), back = _audio.createGain(); echo.delayTime.value = 0.42; back.gain.value = 0.34; bus.gain.value = 0; bus.connect(_audio.destination); bus.connect(echo); echo.connect(back).connect(echo); back.connect(_audio.destination); }
+  if (!score_.bus) { const bus = score_.bus = _audio.createGain(), echo = _audio.createDelay(1), back = _audio.createGain(); echo.delayTime.value = 0.42; back.gain.value = 0.34; bus.gain.value = 0; bus.connect(speakers()); bus.connect(echo); echo.connect(back).connect(echo); back.connect(speakers()); }
   const loud = _muted || !on ? 0 : 1; if (loud !== score_.loud) { score_.loud = loud; score_.bus.gain.cancelScheduledValues(0); score_.bus.gain.setTargetAtTime(loud, _audio.currentTime, 0.25); }   // only on a change: a fade restarted every frame never rises
   if (!loud) { score_.next = 0; return; }
   const now = _audio.currentTime, pulse = tense ? 0.29 : 0.4; if (score_.next < now) score_.next = now + 0.05;
@@ -617,6 +1046,9 @@ function fuse(group, keep = new Set()) {
   for (const c of gone) c.removeFromParent(); group.add(...made); return group;
 }
 const scrap = group => { scene.remove(group); group.traverse(o => { if (o.userData.fused) o.geometry.dispose(); }); };
+const { clamp, lerp, damp } = THREE.MathUtils, TAU = Math.PI * 2, DARK = PALETTE.mode === 'dark';
+const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+for (const t of [...TALES, DRAGON]) t.color = PALETTE[t.color];
 
 // ---- Building: the land --------------------------------------------------------------------------
 const chance = i => { const v = Math.sin(i * 127.1) * 43758.5; return v - Math.floor(v); };
@@ -628,7 +1060,7 @@ const prism = (points, depth) => new THREE.ExtrudeGeometry(shape(points), { dept
 function put(parent, geometry, material, x = 0, y = 0, z = 0, shadow = true) {
   const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); mesh.castShadow = shadow; mesh.receiveShadow = true; parent.add(mesh); return mesh;
 }
-const solid = (parent, geometry, material, x, y, z, sx, sy = sx, sz = sx) => { const m = put(parent, geometry, material, x, y, z); m.scale.set(sx, sy, sz); return m; };
+const chunk = (parent, geometry, material, x, y, z, sx, sy = sx, sz = sx) => { const m = put(parent, geometry, material, x, y, z); m.scale.set(sx, sy, sz); return m; };
 const TOP = { plain: 0, forest: 0, hill: 0.32, peak: 0.1, water: -0.3, shrine: 0.06, gate: 0.12 };
 const heightAt = i => TOP[g.land[i]];
 let relics = new Map();
@@ -661,9 +1093,9 @@ function materials() {
     kite: prism([[-0.16, 0.2], [0.16, 0.2], [0.15, -0.02], [0, -0.26], [-0.15, -0.02]], 0.05), turf: prism([[-0.62, 0], [0.62, 0], [0, 0.72]], 1.3), tent: prism([[-0.36, 0], [0.36, 0], [0, 0.34]], 0.8),
   };
 }
-function pine(parent, x, z, s, material) { solid(parent, G.rod, M.bark, x, 0.12 * s, z, 0.05 * s, 0.24 * s, 0.05 * s); for (const [y, w] of [[0.35, 0.3], [0.58, 0.23], [0.8, 0.15]]) solid(parent, G.cone, material, x, y * s, z, w * s, 0.36 * s, w * s); }
-function oak(parent, x, z, s, material) { solid(parent, G.rod, M.bark, x, 0.2 * s, z, 0.05 * s, 0.4 * s, 0.05 * s); solid(parent, G.ball, material, x, 0.56 * s, z, 0.29 * s, 0.31 * s, 0.29 * s); }
-function banner(parent, side, x, y, z, s = 1) { solid(parent, G.rod, M.wood, x, y + 0.35 * s, z, 0.02, 0.8 * s, 0.02); flags.push(solid(parent, G.box, M.cloth[side], x + 0.17 * s, y + 0.6 * s, z, 0.32 * s, 0.22 * s, 0.02)); }
+function pine(parent, x, z, s, material) { chunk(parent, G.rod, M.bark, x, 0.12 * s, z, 0.05 * s, 0.24 * s, 0.05 * s); for (const [y, w] of [[0.35, 0.3], [0.58, 0.23], [0.8, 0.15]]) chunk(parent, G.cone, material, x, y * s, z, w * s, 0.36 * s, w * s); }
+function oak(parent, x, z, s, material) { chunk(parent, G.rod, M.bark, x, 0.2 * s, z, 0.05 * s, 0.4 * s, 0.05 * s); chunk(parent, G.ball, material, x, 0.56 * s, z, 0.29 * s, 0.31 * s, 0.29 * s); }
+function banner(parent, side, x, y, z, s = 1) { chunk(parent, G.rod, M.wood, x, y + 0.35 * s, z, 0.02, 0.8 * s, 0.02); flags.push(chunk(parent, G.box, M.cloth[side], x + 0.17 * s, y + 0.6 * s, z, 0.32 * s, 0.22 * s, 0.02)); }
 function drawLand() {
   if (landGroup) scrap(landGroup);
   landGroup = new THREE.Group(); scene.add(landGroup); waves = []; flags = []; relics = new Map();
@@ -672,34 +1104,34 @@ function drawLand() {
     put(tile, G.tile, M[kind], 0, 0, 0, false);
     const west = h.x < 0 || (h.x === 0 && h.z < 0), n = k => chance(h.i * 7 + k);
     if (kind === 'forest') for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + n(1), d = 0.55 + n(k + 2) * 0.12; (west ? pine : oak)(tile, Math.cos(a) * d, Math.sin(a) * d, 0.75 + n(k + 8) * 0.45, M.leaf[west ? 1 : 0]); }
-    if (kind === 'hill') for (let k = 0; k < 3; k++) { const a = n(k) * TAU; solid(tile, G.stone, M.rock, Math.cos(a) * 0.62, 0.03, Math.sin(a) * 0.62, 0.1 + n(k + 4) * 0.09); }
-    if (kind === 'peak') { solid(tile, G.cone, M.rock, 0, 0.75, 0, 0.75, 1.6, 0.7).rotation.y = n(1) * 6; solid(tile, G.cone, M.snow, 0, 1.3, 0, 0.3, 0.6, 0.28).rotation.y = n(1) * 6; solid(tile, G.cone, M.rock, 0.42, 0.35, 0.3, 0.38, 0.8, 0.36); solid(tile, G.cone, M.rock, -0.42, 0.3, 0.28, 0.34, 0.7, 0.3); }
+    if (kind === 'hill') for (let k = 0; k < 3; k++) { const a = n(k) * TAU; chunk(tile, G.stone, M.rock, Math.cos(a) * 0.62, 0.03, Math.sin(a) * 0.62, 0.1 + n(k + 4) * 0.09); }
+    if (kind === 'peak') { chunk(tile, G.cone, M.rock, 0, 0.75, 0, 0.75, 1.6, 0.7).rotation.y = n(1) * 6; chunk(tile, G.cone, M.snow, 0, 1.3, 0, 0.3, 0.6, 0.28).rotation.y = n(1) * 6; chunk(tile, G.cone, M.rock, 0.42, 0.35, 0.3, 0.38, 0.8, 0.36); chunk(tile, G.cone, M.rock, -0.42, 0.3, 0.28, 0.34, 0.7, 0.3); }
     if (kind === 'water') for (let k = 0; k < 3; k++) { const r = put(tile, G.ripple, M.ripple, n(k) * 0.8 - 0.4, 0.02, n(k + 3) * 0.8 - 0.4, false); r.rotation.y = n(k + 6) * 0.8 + 0.6; waves.push(r); }
-    if (kind === 'shrine') { const r = solid(tile, G.stone, M.relic, 0, 1.5, 0, 0.17, 0.26, 0.17); r.castShadow = false; relics.set(h.i, r); }
-    if (kind === 'shrine') for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * TAU; solid(tile, G.box, M.stone, Math.sin(a) * 0.72, 0.3, Math.cos(a) * 0.72, 0.2, 0.55 + n(k) * 0.25, 0.12).rotation.y = a; }
-    if (kind === 'plain' && n(5) < 0.4) for (let k = 0; k < 3; k++) solid(tile, G.cone, M.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
+    if (kind === 'shrine') { const r = chunk(tile, G.stone, M.relic, 0, 1.5, 0, 0.17, 0.26, 0.17); r.castShadow = false; relics.set(h.i, r); }
+    if (kind === 'shrine') for (let k = 0; k < 6; k++) { const a = (k + 0.5) / 6 * TAU; chunk(tile, G.box, M.stone, Math.sin(a) * 0.72, 0.3, Math.cos(a) * 0.72, 0.2, 0.55 + n(k) * 0.25, 0.12).rotation.y = a; }
+    if (kind === 'plain' && n(5) < 0.4) for (let k = 0; k < 3; k++) chunk(tile, G.cone, M.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
     if (kind === 'gate') { const side = h.x < 0 ? 0 : 1; [longhall, castle, temple, longhall][g.who[side]](tile, g.who[side]); }
   }
   fuse(landGroup, new Set([...waves, ...flags, ...relics.values()]));
 }
 function temple(tile, t) {                   // Olympus: a columned temple
-  for (let k = 0; k < 3; k++) solid(tile, G.box, M.marble, 0, 0.05 + k * 0.09, 0, 1.35 - k * 0.12, 0.09, 1.35 - k * 0.12); solid(tile, G.box, M.lamp, 0, 0.55, 0, 0.45, 0.6, 0.6);
-  for (const x of [-0.45, -0.15, 0.15, 0.45]) for (const z of [-0.45, 0.45]) solid(tile, G.rod, M.marble, x, 0.6, z, 0.06, 0.72, 0.06);
-  solid(tile, G.box, M.marble, 0, 1, 0, 1.15, 0.1, 1.15); const roof = put(tile, G.turf, M.cloth[t], 0, 1.04, -0.6); roof.scale.set(0.95, 0.55, 0.92); banner(tile, t, 0, 1.35, 0, 0.8);
+  for (let k = 0; k < 3; k++) chunk(tile, G.box, M.marble, 0, 0.05 + k * 0.09, 0, 1.35 - k * 0.12, 0.09, 1.35 - k * 0.12); chunk(tile, G.box, M.lamp, 0, 0.55, 0, 0.45, 0.6, 0.6);
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) for (const z of [-0.45, 0.45]) chunk(tile, G.rod, M.marble, x, 0.6, z, 0.06, 0.72, 0.06);
+  chunk(tile, G.box, M.marble, 0, 1, 0, 1.15, 0.1, 1.15); const roof = put(tile, G.turf, M.cloth[t], 0, 1.04, -0.6); roof.scale.set(0.95, 0.55, 0.92); banner(tile, t, 0, 1.35, 0, 0.8);
 }
 function longhall(tile, t) {                 // Midgard under turf, Heorot under thatch, behind a stake wall
-  solid(tile, G.box, M.wood, 0, 0.25, 0, 0.95, 0.5, 1.15); put(tile, G.turf, t ? M.thatch : M.leaf[0], 0, 0.45, -0.65);
-  for (const s of [-1, 1]) solid(tile, G.box, M.wood, s * 0.13, 1.2, 0.66, 0.07, 0.45, 0.07).rotation.z = -s * 0.6;
-  solid(tile, G.box, M.lamp, 0, 0.2, 0.58, 0.24, 0.38, 0.03);
-  for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; if (Math.sin(a) < 0.85) solid(tile, G.rod, M.wood, Math.cos(a) * 0.82, 0.2, Math.sin(a) * 0.82, 0.045, 0.5, 0.045); }
+  chunk(tile, G.box, M.wood, 0, 0.25, 0, 0.95, 0.5, 1.15); put(tile, G.turf, t ? M.thatch : M.leaf[0], 0, 0.45, -0.65);
+  for (const s of [-1, 1]) chunk(tile, G.box, M.wood, s * 0.13, 1.2, 0.66, 0.07, 0.45, 0.07).rotation.z = -s * 0.6;
+  chunk(tile, G.box, M.lamp, 0, 0.2, 0.58, 0.24, 0.38, 0.03);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; if (Math.sin(a) < 0.85) chunk(tile, G.rod, M.wood, Math.cos(a) * 0.82, 0.2, Math.sin(a) * 0.82, 0.045, 0.5, 0.045); }
   banner(tile, t, -0.55, 0.9, -0.4, 1.2);
 }
 function castle(tile) {                      // Camelot: towers with blue roofs
-  const tower = (x, z, r, h) => { solid(tile, G.rod, M.stone, x, h / 2, z, r, h, r); solid(tile, G.rod, M.stone, x, h, z, r * 1.2, 0.09, r * 1.2); solid(tile, G.cone, M.cloth[1], x, h + r * 1.3, z, r * 1.25, r * 2.5, r * 1.25); };
+  const tower = (x, z, r, h) => { chunk(tile, G.rod, M.stone, x, h / 2, z, r, h, r); chunk(tile, G.rod, M.stone, x, h, z, r * 1.2, 0.09, r * 1.2); chunk(tile, G.cone, M.cloth[1], x, h + r * 1.3, z, r * 1.25, r * 2.5, r * 1.25); };
   for (const x of [-0.56, 0.56]) for (const z of [-0.45, 0.45]) tower(x, z, 0.17, 0.75);
   tower(0, -0.12, 0.27, 1.3);
-  for (const s of [-1, 1]) { solid(tile, G.box, M.stone, 0, 0.27, s * 0.45, 1, 0.54, 0.12); solid(tile, G.box, M.stone, s * 0.56, 0.27, 0, 0.12, 0.54, 0.8); }
-  solid(tile, G.box, M.wood, 0, 0.2, 0.52, 0.28, 0.4, 0.04); solid(tile, G.box, M.lamp, 0, 0.95, 0.15, 0.08, 0.16, 0.04); banner(tile, 1, 0, 1.85, -0.12, 0.8);
+  for (const s of [-1, 1]) { chunk(tile, G.box, M.stone, 0, 0.27, s * 0.45, 1, 0.54, 0.12); chunk(tile, G.box, M.stone, s * 0.56, 0.27, 0, 0.12, 0.54, 0.8); }
+  chunk(tile, G.box, M.wood, 0, 0.2, 0.52, 0.28, 0.4, 0.04); chunk(tile, G.box, M.lamp, 0, 0.95, 0.15, 0.08, 0.16, 0.04); banner(tile, 1, 0, 1.85, -0.12, 0.8);
 }
 // Beyond the map: more land running into the mist, mountains, and Fafnir asleep on his gold.
 function surroundings() {
@@ -714,7 +1146,7 @@ function surroundings() {
     if (Math.abs(x + 1) < 3.6 && z < -8) continue;                                // room for the dragon
     const t = new THREE.Group(); t.position.set(x, -0.45, z); rim.add(t); (x < 0 ? pine : oak)(t, 0, 0, 1.2 + chance(i + 90), greens[i % 3]);
   }
-  for (let i = 0; i < 13; i++) { const x = (i - 6) * 4.4, z = -15 - chance(i) * 4, s = 3 + chance(i + 5) * 2.6; solid(rim, G.cone, slope, x, s * 0.5 - 0.7, z, s * 0.9, s * 1.5, s * 0.8).rotation.y = i; solid(rim, G.cone, cap, x, s * 0.98 - 0.7, z, s * 0.32, s * 0.55, s * 0.29).rotation.y = i; }
+  for (let i = 0; i < 13; i++) { const x = (i - 6) * 4.4, z = -15 - chance(i) * 4, s = 3 + chance(i + 5) * 2.6; chunk(rim, G.cone, slope, x, s * 0.5 - 0.7, z, s * 0.9, s * 1.5, s * 0.8).rotation.y = i; chunk(rim, G.cone, cap, x, s * 0.98 - 0.7, z, s * 0.32, s * 0.55, s * 0.29).rotation.y = i; }
   const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 9), M.gold, 160);
   for (let i = 0; i < 160; i++) { const t = chance(i) * TAU, d = Math.sqrt(chance(i + 30)) * 2.3; o.position.set(-1 + Math.cos(t) * d, -0.35 + (1 - d / 2.3) * 0.5, -9.7 + Math.sin(t) * d * 0.7); o.rotation.set(chance(i + 60) - 0.5, 0, chance(i + 80) - 0.5); o.updateMatrix(); coins.setMatrixAt(i, o.matrix); }
   scene.add(coins); dragonBeast = dragon(scene, -1, 0.1, -9.8, 0.42, dusky(PALETTE.red, 0.6));
@@ -726,9 +1158,9 @@ function dragon(parent, x, y, z, size, color) {      // Fafnir, as he lies in Fo
   const beast = new THREE.Group(); beast.position.set(x, y, z); beast.scale.setScalar(size); beast.rotation.y = -0.3; parent.add(beast);
   const hide = matte(color), spine = matte(mix(color, '#000000', 0.5)), thorn = new THREE.ConeGeometry(0.22, 0.8, 4), N = 60, point = new THREE.Vector3();
   const path = new THREE.CatmullRomCurve3([[4.8, 0.2, 2.6], [1.5, 0.3, 4.4], [-3, 0.4, 3], [-4, 0.5, -0.8], [-1.4, 0.7, -3.6], [2.4, 0.9, -2.8], [3.4, 1.1, 0], [1.8, 1.4, 1.9], [0.2, 1.5, 2.6]].map(p => new THREE.Vector3(...p)));
-  for (let i = 0; i < N; i++) { const t = i / (N - 1), w = t < 0.62 ? lerp(0.12, 1, t / 0.62) : lerp(1, 0.6, (t - 0.62) / 0.38); path.getPointAt(t, point); solid(beast, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 8) solid(beast, thorn, spine, point.x, point.y + w * 1.08, point.z, 0.5 + w * 0.6); }
-  const head = new THREE.Group(); head.position.copy(point); head.scale.setScalar(1.35); beast.add(head); solid(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85); solid(head, G.rod, hide, 0, -0.1, 0.9, 0.42, 1.2, 0.36).rotation.x = Math.PI / 2;
-  for (const s of [-1, 1]) { solid(head, G.box, M.dark, s * 0.42, 0.3, 0.5, 0.3, 0.06, 0.1); solid(head, G.cone, spine, s * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1; }
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), w = t < 0.62 ? lerp(0.12, 1, t / 0.62) : lerp(1, 0.6, (t - 0.62) / 0.38); path.getPointAt(t, point); chunk(beast, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 8) chunk(beast, thorn, spine, point.x, point.y + w * 1.08, point.z, 0.5 + w * 0.6); }
+  const head = new THREE.Group(); head.position.copy(point); head.scale.setScalar(1.35); beast.add(head); chunk(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85); chunk(head, G.rod, hide, 0, -0.1, 0.9, 0.42, 1.2, 0.36).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) { chunk(head, G.box, M.dark, s * 0.42, 0.3, 0.5, 0.3, 0.06, 0.1); chunk(head, G.cone, spine, s * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1; }
   return beast;
 }
 
@@ -736,9 +1168,9 @@ function dragon(parent, x, y, z, size, color) {      // Fafnir, as he lies in Fo
 function wyrm(body) {                         // Fafnir awake: coiled, neck reared, wings up
   const point = new THREE.Vector3(), hide = matte(mix(PALETTE.red, PALETTE.background, 0.12)), spine = matte(mix(PALETTE.red, '#000000', 0.6));
   const path = new THREE.CatmullRomCurve3([[1, 0.1, 0.35], [0.6, 0.16, -0.4], [-0.35, 0.22, -0.45], [-0.75, 0.26, 0.1], [-0.3, 0.32, 0.45], [0.3, 0.45, 0.3], [0.3, 0.85, -0.05], [0.02, 1.25, -0.08], [0, 1.4, 0.28]].map(p => new THREE.Vector3(...p)));
-  for (let i = 0; i < 50; i++) { const k = i / 49, w = k < 0.6 ? lerp(0.05, 0.3, k / 0.6) : lerp(0.3, 0.17, (k - 0.6) / 0.4); path.getPointAt(k, point); solid(body, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 6) solid(body, G.cone, spine, point.x, point.y + w, point.z - 0.05, 0.06, 0.24, 0.06); }
-  const head = new THREE.Group(); head.position.copy(point); head.scale.setScalar(0.46); body.add(head); solid(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85); solid(head, G.rod, hide, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
-  for (const e of [-1, 1]) { solid(head, G.smooth, M.lamp, e * 0.42, 0.32, 0.5, 0.18); solid(head, G.cone, spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1; const w = put(body, G.wing, M.sail, e * 0.2, 0.75, -0.2); w.scale.set(e * 0.3, 0.36, 0.3); w.rotation.y = e * 0.35; }
+  for (let i = 0; i < 50; i++) { const k = i / 49, w = k < 0.6 ? lerp(0.05, 0.3, k / 0.6) : lerp(0.3, 0.17, (k - 0.6) / 0.4); path.getPointAt(k, point); chunk(body, G.ball, hide, point.x, point.y, point.z, w); if (i % 3 === 0 && i > 6) chunk(body, G.cone, spine, point.x, point.y + w, point.z - 0.05, 0.06, 0.24, 0.06); }
+  const head = new THREE.Group(); head.position.copy(point); head.scale.setScalar(0.46); body.add(head); chunk(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85); chunk(head, G.rod, hide, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
+  for (const e of [-1, 1]) { chunk(head, G.smooth, M.lamp, e * 0.42, 0.32, 0.5, 0.18); chunk(head, G.cone, spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1; const w = put(body, G.wing, M.sail, e * 0.2, 0.75, -0.2); w.scale.set(e * 0.3, 0.36, 0.3); w.rotation.y = e * 0.35; }
 }
 // Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps.
 function figure(u) {
@@ -747,34 +1179,34 @@ function figure(u) {
   const wings = (p, y, k) => { for (const e of [-1, 1]) { const w = put(p, G.feather, M.down, e * 0.1, y, -0.12); w.scale.set(e * k, k, k); w.rotation.y = e * 0.5; } };
   const man = (x, y, z, k = 1) => {
     const p = new THREE.Group(); p.position.set(x, y, z); p.scale.setScalar(k); body.add(p);
-    put(p, G.robe, cloth); solid(p, G.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235); solid(p, G.smooth, M.skin, 0, 0.8, 0, 0.145); put(p, G.helm, M.steel, 0, 0.82, 0);
-    if (side === 1) solid(p, G.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
-    if (side === 2) { solid(p, G.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36); solid(p, G.box, M.gold, 0, 0.86, 0.15, 0.24, 0.05, 0.05); }
-    if (side === 3) { solid(p, G.rod, M.horse, 0, 0.84, 0, 0.185, 0.07, 0.185); solid(p, G.cone, M.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09); }
-    if (!side) for (const e of [-1, 1]) solid(p, G.cone, M.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
+    put(p, G.robe, cloth); chunk(p, G.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235); chunk(p, G.smooth, M.skin, 0, 0.8, 0, 0.145); put(p, G.helm, M.steel, 0, 0.82, 0);
+    if (side === 1) chunk(p, G.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
+    if (side === 2) { chunk(p, G.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36); chunk(p, G.box, M.gold, 0, 0.86, 0.15, 0.24, 0.05, 0.05); }
+    if (side === 3) { chunk(p, G.rod, M.horse, 0, 0.84, 0, 0.185, 0.07, 0.185); chunk(p, G.cone, M.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09); }
+    if (!side) for (const e of [-1, 1]) chunk(p, G.cone, M.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
     return p;
   };
-  const shield = (p, x, y, z, k = 1) => { if (side === 1) return solid(p, G.kite, trim, x, y, z, k); solid(p, G.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2; solid(p, G.smooth, M.gold, x, y, z + 0.04, 0.06 * k); };
-  const sword = (p, x, y, z, k = 1) => { const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.z = -0.35; p.add(w); solid(w, G.box, M.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025); solid(w, G.box, M.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05); solid(w, G.rod, M.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k); };
-  const spear = (p, x, y, z, long = 1.25) => { solid(p, G.rod, M.wood, x, y + long / 2, z, 0.022, long, 0.022); solid(p, G.cone, M.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03); };
-  if (u.kind === 'hero') { const p = man(0, 0, 0, 1.22); put(p, G.cape, M.gold, 0, 0.34, -0.03); sword(p, 0.3, 0.42, 0.08, 1.35); shield(p, -0.24, 0.42, 0.17); solid(p, G.rod, M.gold, 0, 0.87, 0, 0.175, 0.05, 0.175); }
-  if (u.kind === 'warrior') { const p = man(0, 0, 0); shield(p, -0.2, 0.4, 0.2, 1.1); if (side % 3) sword(p, 0.3, 0.4, 0.05, 1.1); else { solid(p, G.rod, M.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025); solid(p, G.box, M.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03); } }
+  const shield = (p, x, y, z, k = 1) => { if (side === 1) return chunk(p, G.kite, trim, x, y, z, k); chunk(p, G.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2; chunk(p, G.smooth, M.gold, x, y, z + 0.04, 0.06 * k); };
+  const sword = (p, x, y, z, k = 1) => { const w = new THREE.Group(); w.position.set(x, y, z); w.rotation.z = -0.35; p.add(w); chunk(w, G.box, M.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025); chunk(w, G.box, M.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05); chunk(w, G.rod, M.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k); };
+  const spear = (p, x, y, z, long = 1.25) => { chunk(p, G.rod, M.wood, x, y + long / 2, z, 0.022, long, 0.022); chunk(p, G.cone, M.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03); };
+  if (u.kind === 'hero') { const p = man(0, 0, 0, 1.22); put(p, G.cape, M.gold, 0, 0.34, -0.03); sword(p, 0.3, 0.42, 0.08, 1.35); shield(p, -0.24, 0.42, 0.17); chunk(p, G.rod, M.gold, 0, 0.87, 0, 0.175, 0.05, 0.175); }
+  if (u.kind === 'warrior') { const p = man(0, 0, 0); shield(p, -0.2, 0.4, 0.2, 1.1); if (side % 3) sword(p, 0.3, 0.4, 0.05, 1.1); else { chunk(p, G.rod, M.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025); chunk(p, G.box, M.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03); } }
   if (u.kind === 'spear') { const p = man(0, 0, 0); spear(p, 0.3, 0.05, 0.05); shield(p, -0.1, 0.38, 0.24, 1.35); }
-  if (u.kind === 'archer') { const p = man(0, 0, 0, 0.94); put(p, G.bow, M.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55; solid(p, G.rod, M.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008); solid(p, G.rod, M.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3; }
+  if (u.kind === 'archer') { const p = man(0, 0, 0, 0.94); put(p, G.bow, M.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55; chunk(p, G.rod, M.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008); chunk(p, G.rod, M.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3; }
   if (u.kind === 'valkyrie') { const p = man(0, 0.06, 0); wings(p, 0.45, 1.15); spear(p, 0.3, 0.05, 0.05); shield(p, -0.22, 0.42, 0.18); }
   if (u.kind === 'knight') { const p = man(0, 0, 0, 1.08); put(p, G.cape, trim, 0, 0.34, -0.03); shield(p, -0.16, 0.42, 0.24, 1.6); sword(p, 0.32, 0.42, 0.06, 1.25); }
-  if (u.kind === 'crew') { const hull = solid(body, G.smooth, M.wood, 0, 0.16, 0, 0.32, 0.2, 0.62); hull.castShadow = true; for (const e of [-1, 1]) { solid(body, G.cone, M.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35; for (const z of [-0.25, 0.05, 0.35]) solid(body, G.rod, z ? cloth : M.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2; } const p = man(0, 0.22, -0.05, 0.85); spear(p, 0.3, 0.05, 0.05); shield(p, -0.22, 0.42, 0.18); }
+  if (u.kind === 'crew') { const hull = chunk(body, G.smooth, M.wood, 0, 0.16, 0, 0.32, 0.2, 0.62); hull.castShadow = true; for (const e of [-1, 1]) { chunk(body, G.cone, M.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35; for (const z of [-0.25, 0.05, 0.35]) chunk(body, G.rod, z ? cloth : M.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2; } const p = man(0, 0.22, -0.05, 0.85); spear(p, 0.3, 0.05, 0.05); shield(p, -0.22, 0.42, 0.18); }
   if (u.kind === 'rider' || u.kind === 'pegasus') {
     if (u.kind === 'pegasus') wings(body, 0.5, 1.5);
-    const coat = u.kind === 'pegasus' || side === 1 ? M.grey : M.horse; solid(body, G.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4); solid(body, G.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6; solid(body, G.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
-    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) solid(body, G.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
-    solid(body, G.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36); solid(body, G.cone, M.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
+    const coat = u.kind === 'pegasus' || side === 1 ? M.grey : M.horse; chunk(body, G.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4); chunk(body, G.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6; chunk(body, G.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
+    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) chunk(body, G.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
+    chunk(body, G.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36); chunk(body, G.cone, M.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
     const p = man(0, 0.48, -0.05, 0.72); spear(p, 0.3, -0.05, 0.1, 1.2); shield(p, -0.24, 0.4, 0.15);
   }
   if (u.kind === 'ram') {
     put(body, G.tent, cloth, 0, 0.52, -0.42);
-    for (const x of [-0.29, 0.29]) for (const z of [-0.3, 0.26]) { solid(body, G.rod, M.wood, x, 0.36, z, 0.03, 0.4, 0.03); solid(body, G.rod, M.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2; }
-    solid(body, G.rod, M.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2; solid(body, G.cone, M.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
+    for (const x of [-0.29, 0.29]) for (const z of [-0.3, 0.26]) { chunk(body, G.rod, M.wood, x, 0.36, z, 0.03, 0.4, 0.03); chunk(body, G.rod, M.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2; }
+    chunk(body, G.rod, M.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2; chunk(body, G.cone, M.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
   }
   return body;
 }
@@ -815,20 +1247,22 @@ function build() {
   cursorMesh = put(scene, G.aim, new THREE.MeshBasicMaterial({ color: bright(PALETTE.yellow), transparent: true, depthTest: false }), 0, 0, 0, false); cursorMesh.renderOrder = 5;
   for (let i = 0; i < ARMY; i++) { const r = put(scene, G.halo, glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0, 0, false); r.visible = false; readyRings.push(r); }
   const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(sparkAt, 3)); e.setAttribute('color', new THREE.BufferAttribute(sparkTint, 3)); embers = new THREE.Points(e, new THREE.PointsMaterial({ size: 0.13, vertexColors: true })); embers.frustumCulled = false; scene.add(embers);
-  arrow = new THREE.Group(); solid(arrow, G.rod, M.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2; solid(arrow, G.cone, M.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2; arrow.visible = false; scene.add(arrow);
-  bolt = new THREE.Group(); const flash = new THREE.MeshBasicMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.5) }); for (let k = 0; k < 7; k++) { const b = solid(bolt, G.box, flash, (k % 2 ? 0.22 : -0.22), 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12); b.rotation.z = k % 2 ? 0.38 : -0.38; } bolt.visible = false; scene.add(bolt);
+  arrow = new THREE.Group(); chunk(arrow, G.rod, M.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2; chunk(arrow, G.cone, M.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2; arrow.visible = false; scene.add(arrow);
+  bolt = new THREE.Group(); const flash = new THREE.MeshBasicMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.5) }); for (let k = 0; k < 7; k++) { const b = chunk(bolt, G.box, flash, (k % 2 ? 0.22 : -0.22), 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12); b.rotation.z = k % 2 ? 0.38 : -0.38; } bolt.visible = false; scene.add(bolt);
   buildGlow(); $('recruit').onclick = () => { shop = !shop; }; $('power').onclick = () => { wantPower = true; };
   $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { wantUnit = pick; }; return b; }));
-  $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${t.pick}`; b.onclick = e => { e.stopPropagation(); chooseSide(n); }; return b; }));
-  $('levels').replaceChildren(...LEVELS.map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = e => { e.stopPropagation(); chooseLevel(n); }; return b; }));
+  $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${say(`t${n}`)}`; b.onclick = () => chooseSide(n); return b; }));
+  $('levels').replaceChildren(...['gentle', 'even', 'fierce'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
   $('end').onclick = () => { wantEnd = true; }; $('undo').onclick = () => { wantUndo = true; };
-  $('yield').onclick = () => { if (state !== 'paused') return; show('playing'); g.over = { winner: 1, how: 'yield' }; finish(); };
 }
 function resized() {
   camera.clearViewOffset(); fitCamera(23.2, 14.6, { tilt: 0.86, target: [0, 0, 0.1], margin: 0.92 });
   camera.setViewOffset(innerWidth, innerHeight, 0, Math.min(46, innerHeight * 0.06), innerWidth, innerHeight);   // the panel sits below the map
   fitPixels(); shadows(true);
 }
+
+// ---- Names ---------------------------------------------------------------------------------------
+const heroOf = side => side === 2 ? say('k_fafnir') : say(`hero${g.who[side]}`), nameOf = u => u.kind === 'hero' ? heroOf(u.side) : say(`k_${u.kind}`), gateName = side => say('gateOf', { where: say(`gate${g.who[side]}`) }), powerName = side => say(`power${g.who[side]}`);
 
 // ---- Acting out what happened --------------------------------------------------------------------
 let scenes = [], clock = 0;                   // steps still to be acted out: { time, start, run(0..1), end }
@@ -852,6 +1286,7 @@ function fly(from, e) {
   step(0.22);
 }
 function act(events) {
+  report(events);
   for (const e of events) {
     if (e.type === 'move') {
       for (let n = 1; n < e.path.length; n++) { const a = spot(e.path[n - 1]), b = spot(e.path[n]); step(0.15, { start() { turnTo(views.get(e.id), a, b); noise(0.05, 0.07, 700); }, run(k) { const p = views.get(e.id).group.position; p.lerpVectors(a, b, k); p.y += Math.sin(k * Math.PI) * 0.16; } }); }
@@ -864,37 +1299,53 @@ function act(events) {
     else if (e.type === 'fall') step(0.4, { start() { views.get(e.id).tag.style.opacity = 0; sound(240, 0.4, 'sawtooth', 60, 0.09); }, run(k) { const v = views.get(e.id); v.body.rotation.x = -k * 1.5; v.group.scale.setScalar(1 - k * k * 0.9); }, end() { const v = views.get(e.id), p = v.group.position; burst(p.x, p.y + 0.3, p.z, tale(v.side).color, 24, 2.6); dropView(e.id); if (v.side === 2) { slow = 0.8; shake = 0.7; } } });
     else if (e.type === 'claim') step(0.35, { start() { const r = relics.get(e.at), p = spot(e.at); paintRelics(e.at, e.side); r.userData.pop = 1; burst(p.x, p.y + 1.3, p.z, tale(e.side).color, 26, 2.6); [523, 659, 880].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.13), i * 80)); } });
     else if (e.type === 'join') step(0.3, { start() { const u = g.units.find(o => o.id === e.id); if (u && !views.has(u.id)) addView(u); const v = views.get(e.id); if (v) burst(v.group.position.x, 0.4, v.group.position.z, tale(v.side).color, 18, 2.2); sound(330, 0.2, 'triangle', 495, 0.14); }, run(k) { const v = views.get(e.id); if (v) v.group.scale.setScalar(0.3 + 0.7 * k); } });
-    else if (e.type === 'power') step(1.1, { start() { herald(tale(e.side).power, e.side); shake = 0.25; for (const v of views.values()) if (v.side === e.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(e.side).color, 9, 2.4); [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05)); } });
+    else if (e.type === 'power') step(1.1, { start() { herald(powerName(e.side), e.side); shake = 0.25; for (const v of views.values()) if (v.side === e.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(e.side).color, 9, 2.4); [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05)); } });
     else if (e.type === 'bolt') step(0.35, { start() { const p = spot(e.to); bolt.position.set(p.x, 0, p.z); bolt.visible = true; struck({ ...e, far: true }); noise(0.9, 0.5, 900); shake = 0.5; }, run(k) { bolt.scale.x = bolt.scale.z = 1 - k * 0.7; }, end() { bolt.visible = false; } });
-    else if (e.type === 'wake') { const u = g.units.find(o => o.id === e.id), a = new THREE.Vector3(-1, 0.1, -9.8), b = spot(u.at); step(1.5, { start() { herald('Fafnir wakes', 2); dragonBeast.visible = false; addView(u); shake = 0.8; noise(1.6, 0.5, 300); sound(70, 1.4, 'sawtooth', 130, 0.16); burst(-1, 0, -9.6, PALETTE.yellow, 70, 5); }, run(k) { const p = views.get(e.id).group.position; p.lerpVectors(a, b, k * k * (3 - 2 * k)); p.y += Math.sin(k * Math.PI) * 2.6; }, end() { shake = 0.4; noise(0.4, 0.4, 400); } }); }
-    else if (e.type === 'heal') step(e.quick ? 0.08 : 0.3, { start() { const v = views.get(e.id), p = v.group.position; v.hp = e.hp; showHp(v); if (e.saved) pop(g.units.find(u => u.id === e.id)?.at ?? cursor, 'SAVED'); burst(p.x, p.y + 0.5, p.z, PALETTE.green, 14, 1.8); sound(660, 0.25, 'sine', 990, 0.12); } });
-    else if (e.type === 'turn') step(0.75, { start() { herald(e.side ? `${tale(1).people} move` : `Turn ${e.turn}`, e.side); if (e.side) sound(196, 0.4, 'triangle', 165, 0.14); else { sound(392, 0.18, 'triangle', 392, 0.14); sound(587, 0.4, 'triangle', 587, 0.1); } } });
+    else if (e.type === 'wake') { const u = g.units.find(o => o.id === e.id), a = new THREE.Vector3(-1, 0.1, -9.8), b = spot(u.at); step(1.5, { start() { herald(say('wakes'), 2); dragonBeast.visible = false; addView(u); shake = 0.8; noise(1.6, 0.5, 300); sound(70, 1.4, 'sawtooth', 130, 0.16); burst(-1, 0, -9.6, PALETTE.yellow, 70, 5); }, run(k) { const p = views.get(e.id).group.position; p.lerpVectors(a, b, k * k * (3 - 2 * k)); p.y += Math.sin(k * Math.PI) * 2.6; }, end() { shake = 0.4; noise(0.4, 0.4, 400); } }); }
+    else if (e.type === 'heal') step(e.quick ? 0.08 : 0.3, { start() { const v = views.get(e.id), p = v.group.position; v.hp = e.hp; showHp(v); if (e.saved) pop(g.units.find(u => u.id === e.id)?.at ?? cursor, say('saved')); burst(p.x, p.y + 0.5, p.z, PALETTE.green, 14, 1.8); sound(660, 0.25, 'sine', 990, 0.12); } });
+    else if (e.type === 'turn') step(0.75, { start() { herald(e.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: e.turn }), e.side); if (e.side) sound(196, 0.4, 'triangle', 165, 0.14); else { sound(392, 0.18, 'triangle', 392, 0.14); sound(587, 0.4, 'triangle', 587, 0.1); } } });
   }
 }
+// The same in words, for those who can't see it.
+function report(events) {
+  const who = id => { const u = g.units.find(o => o.id === id) ?? gone.get(id); return u ? nameOf(u) : ''; }, lines = [];
+  for (const u of g.units) gone.set(u.id, { kind: u.kind, side: u.side });
+  for (const e of events) {
+    if (e.type === 'fall') { g.lost ??= [0, 0]; const side = gone.get(e.id)?.side; if (side < 2) g.lost[side]++; lines.push(say('falls', { who: who(e.id) })); }
+    else if (['strike', 'arrow', 'bolt'].includes(e.type) && e.left) lines.push(say('struck', { who: e.gate !== undefined ? gateName(e.gate) : who(e.foe), n: e.dealt, left: e.left }));
+    else if (e.type === 'claim') lines.push(say('claims', { who: heroOf(e.side) }));
+    else if (e.type === 'join') lines.push(say('joins', { who: who(e.id) }));
+  }
+  if (lines.length) tell(lines.join('. '));
+}
+const gone = new Map();                       // units by id, kept after they fall
 // Where the striker stands: a blow and its reply name each other's hexes.
 function unitSpot(e, events) {
   const k = events.indexOf(e), other = e.reply ? events[events.slice(0, k).findLastIndex(o => o.type === 'strike')] : events.slice(k + 1).find(o => o.type === 'strike' && o.reply && o.id === e.foe); if (other) return other.to;
   return g.units.find(u => u.id === e.id).at;
 }
 let heraldTimer;
-function herald(text, side) { $('herald').textContent = text; $('herald').style.setProperty('--side', tale(side).color); $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, 950); }
+function herald(text, side = 0, seconds = 0.95) { tell(text); $('herald').textContent = text; $('herald').style.setProperty('--side', tale(side).color); $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
 // ---- A round -------------------------------------------------------------------------------------
 let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, wantUnit = null, wantPower = false, lastSide = -1;
+let plan = null, tries = [];                 // the fierce computer's orders, and the turns it has tried
 let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
 const relicPaint = new Map();
 function paintRelics(only, side) { for (const [i, r] of relics) { const s = i === only ? side : only === undefined ? g.own[i] : null; if (s === null) continue; if (s === undefined) { r.material = M.relic; continue; } const t = g.who[s]; if (!relicPaint.has(t)) relicPaint.set(t, new THREE.MeshStandardMaterial({ color: TALES[t].color, emissive: TALES[t].color, emissiveIntensity: 0.9, roughness: 0.2 })); r.material = relicPaint.get(t); } }
-function chooseSide(n) { side_ = n; saved.set('legend', n); fresh = true; reset(); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
-function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
-function goodSave(s) { return s && Array.isArray(s.who) && s.own && s.gold && Array.isArray(s.units) && s.land?.length === HEX.length && s.gates?.length === 2 && !s.over && s.units.every(u => KIND[u.kind] && HEX[u.at]) ? s : null; }
+// The fastest win is kept for each level; one from before there were such goes to the middle one.
+const fastest = { 1: saved.get('best', undefined), ...saved.get('fastest', {}) };
+function showBest() { best = fastest[g.level] ?? null; put_('best', best === null ? '—' : formatScore(best)); }
+function chooseSide(n) { side_ = n; saved.set('legend', n); fresh = true; reset(); tell($('versus').textContent); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); tell($('level-says').textContent); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 function reset() {
-  const waiting = FIXED_SEED ? null : goodSave(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
-  if (old) g = old; else if (!looking || !preview_ || preview_.who[0] !== side_ || preview_.level !== level_) { const others = [0, 1, 2, 3].filter(n => n !== side_); g = newBattle([side_, FIXED_SEED ? others[0] : others[Math.floor(random() * 3)]], level_); } else g = preview_;
-  preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
+  const waiting = FIXED_SEED ? null : restore(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
+  if (old) g = old; else if (!looking || !preview_ || preview_.over || preview_.who[0] !== side_ || preview_.level !== level_) { const others = [0, 1, 2, 3].filter(n => n !== side_); g = newBattle([side_, FIXED_SEED ? others[0] : others[Math.floor(random() * 3)]], level_); } else g = preview_;
+  plan = null; tries = []; gone.clear(); preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
   scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); paintRelics(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
-  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; const line = (...parts) => { const p = document.createElement('div'); p.textContent = parts.join(''); return p; }, mine = tale(0); $('versus').replaceChildren(line(`${mine.hero} against ${tale(1).hero}`), line(mine.power, ': ', mine.says), line(KIND[mine.unique].name, ': ', KIND[mine.unique].note));
-  [...$('legends').children].forEach((b, n) => b.classList.toggle('on', n === g.who[0])); [...$('levels').children].forEach((b, n) => b.classList.toggle('on', n === g.level));
+  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; put_('versus', [say('versus', { a: heroOf(0), b: heroOf(1) }), say('colon', { a: powerName(0), b: say(`says${g.who[0]}`) }), say('colon', { a: say(`k_${tale(0).unique}`), b: say(`n_${tale(0).unique}`) })].join('\n')); put_('level-says', say(['gentleSays', 'evenSays', 'fierceSays'][g.level])); showBest();
+  [...$('legends').children].forEach((b, n) => { b.classList.toggle('on', n === g.who[0]); b.setAttribute('aria-pressed', n === g.who[0]); }); [...$('levels').children].forEach((b, n) => { b.classList.toggle('on', n === g.level); b.setAttribute('aria-pressed', n === g.level); });
 }
 function screenInput(key) {
   const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(key); if (n >= 0) { chooseSide(n); return true; }
@@ -904,17 +1355,12 @@ function screenInput(key) {
 }
 function finish() {
   const { winner, how } = g.over; score = g.turn; keep(); chosen = null; dirty = true;
-  const title = winner ? (how === 'yield' ? 'YOU YIELD' : how === 'gate' ? `${tale(0).gate.toUpperCase()} FALLS` : 'DEFEAT') : 'VICTORY', turns = `${g.turn} turn${g.turn === 1 ? '' : 's'}`;
-  const detail = winner ? (how === 'gate' ? `${tale(1).hero} broke your gate in ${turns}` : how === 'relics' ? `${tale(1).hero} held every relic, after ${turns}` : how === 'army' ? `Your army was lost after ${turns}` : `The battle ended after ${turns}`) : how === 'gate' ? `${tale(1).gate}'s gate is broken, in ${turns}` : how === 'relics' ? `You held every relic, in ${turns}` : `${tale(1).hero}'s army is beaten, in ${turns}`;
+  const title = say(winner ? (how === 'yield' ? 'yielded' : 'defeat') : 'victory'), why = say((winner ? 'lost' : 'won') + how[0].toUpperCase() + how.slice(1), { who: heroOf(1) }), [mine, theirs] = g.lost ?? [0, 0];
+  const detail = [why, say('after', { n: g.turn }), say('fallen', { mine, theirs })].join('\n');
   (winner ? [330, 262, 196] : [392, 494, 587, 784]).forEach((f, i) => setTimeout(() => sound(f, 0.5, 'triangle', f, 0.16), i * 140));
-  endRound(!winner, { title, detail });
+  showBest(); endRound(!winner, { title, detail }); if (best !== null) { fastest[g.level] = best; saved.set('fastest', fastest); }
 }
 function choose(u) { chosen = u; dirty = true; if (u) sound(520, 0.06, 'triangle', 640, 0.1); }
-// The hex to strike from: the one that hurts least, then the best cover, then the shortest walk.
-function standFor(u, foe) {
-  const all = reachable(u);
-  return stops(u).filter(i => targets(u, i).some(t => t.at === foe.at)).map(i => { const f = forecast(u, foe, i); return { i, worth: f.dealt * 1.5 - f.back * 2 + TERRAIN[g.land[i]].guard * 0.5 - all.get(i).cost * 0.1 }; }).sort((a, b) => b.worth - a.worth)[0]?.i ?? -1;
-}
 const foeAt = i => { const u = unitAt(i); return u ? (u.side ? u : null) : i === GATES[1] ? { gate: 1, at: i } : null; };
 function mark() {
   dirty = false; marks = new Map();
@@ -942,6 +1388,7 @@ function press(i) {
 function nextUnit() { const mine = g.units.filter(u => !u.side && canAct(u)); if (!mine.length) return; cursor = mine[(mine.findIndex(u => u.at === cursor) + 1) % mine.length].at; choose(unitAt(cursor)); }
 function pointAt(i) { if (i !== cursor) { cursor = i; dirty = true; sound(900, 0.02, 'triangle', 900, 0.03); } }
 function update(dt) {
+  if (wasPressed('info') && !g.over) urge(standingNow());
   if (slow > 0) { slow -= dt; dt *= 0.3; }
   if (scenes.length) {
     const s = scenes[0]; if (!s.at) s.start?.();
@@ -952,7 +1399,13 @@ function update(dt) {
   if (g.over) { closing += dt; if (closing > 0.5) finish(); return; }
   if (g.side) {
     thinkWait += dt; if (thinkWait < 0.12) return; thinkWait = 0;
-    const extra = spend(), order = extra ? null : nextOrder(roads); act(extra ?? (order ? carryOut(order) : endTurn())); score = g.turn; before = null; keep(); dirty = true; return;
+    if (g.level === 2 && !plan) {                                // one whole turn tried in each step, so the picture goes on
+      tries.push(foresee(roads, tries.length)); thinkWait = 0.1; if (tries.length < TRIES) return;
+      plan = tries.reduce((a, b) => b.worth > a.worth ? b : a).orders; log('info', 'thought', { worth: Math.round(Math.max(...tries.map(o => o.worth))), orders: plan.length }); tries = [];
+    }
+    if (plan) { const order = plan.shift(); act(order ? obey(order) : endTurn()); if (g.side === 0) plan = null; }
+    else { const extra = spend(), order = extra ? null : nextOrder(roads); act(extra ?? (order ? carryOut(order) : endTurn())); }
+    score = g.turn; before = null; keep(); dirty = true; return;
   }
   const h = HEX[cursor], go = (c, r) => { r = clamp(r, 0, ROWS - 1); pointAt(at(clamp(c, 0, r & 1 ? 11 : 12), r)); };
   if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
@@ -973,31 +1426,46 @@ function update(dt) {
   wantEnd = wantUndo = false;
 }
 
+// How the battle stands, read out when asked for.
+const standingNow = () => [say('turn', { n: g.turn }), `${gateName(0)} ${g.gates[0]}/${GATE_HP}`, `${gateName(1)} ${g.gates[1]}/${GATE_HP}`, ...['gold', 'favour', 'sites', 'omen', 'ready'].map(id => $(id).textContent), ...info()].filter(Boolean).join('. ');
+// Each hex in words, as the mirror for screen readers shows them.
+function hexes() {
+  return HEX.map(({ i }) => {
+    const u = unitAt(i), side = GATES.indexOf(i), kind = marks.get(i), here = u ? say('health', { who: nameOf(u), n: u.hp, all: KIND[u.kind].hp }) : side >= 0 ? `${gateName(side)} ${g.gates[side]}/${GATE_HP}` : '';
+    return [u ? say(u.side ? 'foe' : 'mine', { what: here }) : here, side < 0 && say(`l_${g.land[i]}`), g.land[i] === 'shrine' && say(g.own[i] === undefined ? 'free' : g.own[i] ? 'theirs' : 'yours'), kind === 'move' && say('canGo'), kind === 'hit' && say('canHit')].filter(Boolean).join(', ');
+  });
+}
+const myTurn = () => state === 'playing' && !g.side && !scenes.length && !g.over;
+function giveUp() { if (state !== 'paused') return; show('playing'); g.over = { winner: 1, how: 'yield' }; finish(); }
+$('yield').onclick = giveUp; addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) giveUp(); });
+
 // ---- Drawing -------------------------------------------------------------------------------------
 const screenSpot = new THREE.Vector3();
 function placeTag(view, base) { screenSpot.set(base.x, base.y, base.z + 0.62).project(camera); view.tag.style.transform = `translate(${((screenSpot.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - screenSpot.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%, -45%)`; }
 function info() {
-  const u = unitAt(cursor), foe = foeAt(cursor), land = TERRAIN[g.land[cursor]];
+  const u = unitAt(cursor), foe = foeAt(cursor), land = TERRAIN[g.land[cursor]], dot = parts => parts.filter(Boolean).join(' · ');
   if (chosen && foe && !g.side && !scenes.length) {
-    const stand = standFor(chosen, foe), who = foe.gate !== undefined ? 'the gate' : nameOf(foe);
-    if (stand < 0) return [`${nameOf(chosen)} can't reach ${who}`, 'Move closer first'];
+    const stand = standFor(chosen, foe), gate = foe.gate !== undefined, who = gate ? say('l_gate') : nameOf(foe);
+    if (stand < 0) return [say('cantReach', { who: nameOf(chosen) }), say('closer')];
     const f = forecast(chosen, foe, stand);
-    return [`Hit ${who} for ${f.dealt}: ${f.left ? `${f.left} left` : foe.gate !== undefined ? 'gate broken' : 'defeated'}`, `${f.back ? `Takes ${f.back} back` : 'Takes nothing back'}${f.helpers ? ` · +${f.helpers} attack from allies beside it` : ''}`];
+    return [say(f.left ? 'hitLeft' : gate ? 'hitBreaks' : 'hitFells', { who, n: f.dealt, left: f.left }), dot([f.back ? say('back', { n: f.back }) : say('noBack'), f.helpers && say('helpers', { n: f.helpers })])];
   }
-  const cover = land.guard ? ` · +${land.guard} on ${land.name.toLowerCase()}` : '';
-  if (u) { const k = KIND[u.kind]; return [`${nameOf(u)}  ${u.hp}/${k.hp}`, `${u.side === 2 ? '' : ''}Attack ${k.hit} · Defence ${k.guard}${cover} · Moves ${k.move} · ${u.kind === 'hero' && u.side ? 'Their strongest fighter' : k.note}`]; }
-  if (g.land[cursor] === 'gate') { const side = cursor === GATES[1] ? 1 : 0; return [`${tale(side).gate}'s gate  ${g.gates[side]}/${GATE_HP}`, `${side ? 'Break it to win. Rams do it best' : 'Lose it and you lose the battle'} · Shoots enemies within two hexes`]; }
-  return [land.name, land.cost > 9 ? "Can't be crossed" : `Costs ${land.cost} to enter${land.guard ? ` · +${land.guard} defence` : ''}${g.land[cursor] === 'shrine' ? ` · ${g.own[cursor] === undefined ? 'Unclaimed' : g.own[cursor] ? 'Theirs' : 'Yours'} · Pays 1 gold a turn, heals ${HEAL}` : ''}`];
+  const cover = land.guard ? say('cover', { n: land.guard }) : '', name = say(`l_${g.land[cursor]}`);
+  if (u) { const k = KIND[u.kind]; return [`${nameOf(u)}  ${u.hp}/${k.hp}`, dot([say('stats', { hit: k.hit, guard: k.guard, move: k.move, note: say(u.kind === 'hero' && u.side ? 'n_foeHero' : `n_${u.kind}`) }), cover && `${name} ${cover}`])]; }
+  if (g.land[cursor] === 'gate') { const side = cursor === GATES[1] ? 1 : 0; return [`${gateName(side)}  ${g.gates[side]}/${GATE_HP}`, say(side ? 'gateTheirs' : 'gateYours')]; }
+  return [name, land.cost > 9 ? say('noWay') : dot([say('enter', { n: land.cost }), cover, ...(g.land[cursor] === 'shrine' ? [say(g.own[cursor] === undefined ? 'free' : g.own[cursor] ? 'theirs' : 'yours'), say('pays', { n: HEAL })] : [])])];
 }
 let lastInfo = '', frames = 0;
 function money(mine) {
   const sites = relics.size, most = Math.max(...g.hold), who = g.hold[0] >= g.hold[1] ? 0 : 1, wake = WAKES - g.turn;
-  $('gold').textContent = `${g.gold[0]} gold  +${2 + owned(0)}`; $('favour').textContent = `${g.favour[0]} favour`; $('sites').textContent = `Relics ${owned(0)} of ${sites}, theirs ${owned(1)}`;
-  $('omen').textContent = most ? `${who ? 'They hold' : 'You hold'} every relic: ${HOLD - most} turn${HOLD - most === 1 ? '' : 's'} to win` : !g.woken && wake <= 2 ? `Fafnir stirs: wakes ${wake < 1 ? 'this turn' : `in ${wake} turn${wake === 1 ? '' : 's'}`}` : ''; $('omen').hidden = !$('omen').textContent;
-  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n], k = KIND[kindOf(0, pick)]; b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${k.name}`; b.lastChild.textContent = `${PRICE[pick]} gold`; b.title = k.note; b.disabled = !canRecruit(0, pick); });
-  const able = g.favour[0] >= FAVOUR && !g.boost; $('power').disabled = !mine || !able; $('power').classList.toggle('call', mine && able); $('power-name').textContent = tale(0).power; $('power').title = `${tale(0).says}. Costs ${FAVOUR} favour`; $('recruit').disabled = !mine; $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
+  put_('gold', say('gold', { n: g.gold[0], more: 2 + owned(0) })); put_('favour', say('favour', { n: g.favour[0] })); put_('sites', say('sites', { n: owned(0), all: sites, them: owned(1) }));
+  const omen = most ? say(who ? 'theyHold' : 'youHold', { n: HOLD - most }) : !g.woken && wake <= 2 ? (wake < 1 ? say('stirsNow') : say('stirs', { n: wake })) : ''; if (omen && omen !== $('omen').textContent) tell(omen); put_('omen', omen); $('omen').hidden = !omen;
+  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n]; if (!b.firstChild) b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${say(`k_${kindOf(0, pick)}`)}`; b.lastChild.textContent = say('price', { n: PRICE[pick] }); b.title = say(`n_${kindOf(0, pick)}`); b.disabled = !canRecruit(0, pick); });
+  const able = g.favour[0] >= FAVOUR && !g.boost; $('power').disabled = !mine || !able; $('power').classList.toggle('call', mine && able); put_('power-name', powerName(0)); $('power').title = say('costs', { what: say(`says${g.who[0]}`), n: FAVOUR }); $('recruit').disabled = !mine; $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
 }
+let begun = false;                         // whether the turn a battle opens with has been read out
 function draw(dt) {
+  if (state === 'title') begun = false; else if (state === 'playing' && !begun) { begun = true; tell(say('turn', { n: g.turn })); }
   if (state !== 'paused' && state !== 'help') clock += dt;
   frames = (frames + 1) % 4; shadows(scenes.length > 0 || state === 'title' || dirty || !frames);   // figures only breathe between moves
   const playing = state === 'playing', mine = playing && !g.side && !scenes.length && !g.over;
@@ -1008,32 +1476,33 @@ function draw(dt) {
   readyRings.forEach((r, i) => { const u = ready[i]; r.visible = !!u; if (u) { r.position.set(HEX[u.at].x, heightAt(u.at) + 0.05, HEX[u.at].z); r.scale.setScalar(u === chosen ? 1.12 + Math.sin(clock * 8) * 0.06 : 1); } });
   for (const [id, v] of views) {
     v.jolt = Math.max(0, v.jolt - dt * 4); const turn = Math.atan2(Math.sin(v.face - v.body.rotation.y), Math.cos(v.face - v.body.rotation.y)); v.body.rotation.y += turn * Math.min(1, dt * 14);
-    v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09; v.body.scale.y = FIGURE * (1 + Math.sin(clock * 2.4 + id) * 0.012); v.body.position.y = damp(v.body.position.y, chosen?.id === id ? 0.27 : 0.12, 14, dt);
+    v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09; v.body.scale.y = FIGURE * (1 + (calm() ? 0 : Math.sin(clock * 2.4 + id) * 0.012)); v.body.position.y = damp(v.body.position.y, chosen?.id === id ? 0.27 : 0.12, 14, dt);
     v.tag.classList.toggle('spent', mine && !v.side && !ready.some(u => u.id === id)); placeTag(v, v.group.position);
   }
   for (const v of gateViews) placeTag(v, v.spot);
   waves.forEach((o, i) => { o.position.y = 0.02 + Math.sin(clock * 1.6 + i) * 0.02; }); flags.forEach((o, i) => { o.rotation.y = Math.sin(clock * 2.6 + i) * 0.25; });
   for (const r of relics.values()) { r.rotation.y = clock * 1.2; r.position.y = 1.5 + Math.sin(clock * 2 + r.id) * 0.08; r.userData.pop = Math.max(0, (r.userData.pop ?? 0) - dt * 1.5); const k = 1 + r.userData.pop; r.scale.set(0.17 * k, 0.26 * k, 0.17 * k); }
   music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
-  dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035); motes.rotation.y = Math.sin(clock * 0.05) * 0.2; motes.position.y = Math.sin(clock * 0.4) * 0.3;
+  dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035); if (!calm()) { motes.rotation.y = Math.sin(clock * 0.05) * 0.2; motes.position.y = Math.sin(clock * 0.4) * 0.3; }
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${g.hold}|${g.units.length}|${g.turn}`;
-  if (text !== lastInfo) { lastInfo = text; money(mine); $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); $('ready').textContent = mine ? (ready.length ? `${ready.length} ready` : 'All done') : ''; }
+  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
+  if (text !== lastInfo) { lastInfo = text; money(mine); $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); put_('ready', mine ? (ready.length ? say('ready', { n: ready.length }) : say('allDone')) : ''); if (mine) mirror(say('map'), hexes(), cursor, i => { if (myTurn()) { cursor = i; dirty = true; mark(); press(i); } }); }
 }
-
 // =============================================================================
-// THE FRAME, PART TWO: screens, rounds and the loop. Keep it.
+// THE FRAME, PART TWO: screens, rounds and the loop. The same in every one of these games.
 // =============================================================================
 $('best').textContent = best === null ? '—' : formatScore(best);
 
 function show(next) {
+  if (state !== next) log('info', 'screen', next);
   state = next;
-  for (const id of ['title', 'paused', 'over', 'help']) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+  for (const id of SCREENS) $(id).classList.toggle('show', id === next || (id === 'over' && next === 'won'));
+  _attend();
 }
 
 function startRound() {
-  reset();
+  reset(); log('info', 'round', { seed: FIXED_SEED });
   _stepPressed.clear();               // the key that started the round is not its first move
   _stepClicks.clear();
   show('playing');
@@ -1044,10 +1513,11 @@ function endRound(won, { title, detail } = {}) {
   if (state !== 'playing') return;
   // A first round that scored nothing sets no best worth cheering.
   const isBest = BEST_IS === 'lower' ? won && (best === null || score < best) : score > (best ?? 0);
-  if (isBest) { best = score; saved.set('best', best); $('best').textContent = formatScore(best); }
-  $('over-title').textContent = title ?? (won ? 'YOU WIN' : 'GAME OVER');
-  $('over-detail').textContent = detail ?? `Score ${formatScore(score)}`;
-  $('over-best').textContent = isBest ? 'New best!' : '';
+  if (isBest) { best = score; saved.set(typeof bestKey === 'function' ? bestKey() : 'best', best); $('best').textContent = formatScore(best); }
+  $('over-title').textContent = title;
+  $('over-detail').textContent = detail;
+  $('over-best').textContent = isBest ? say('newBest') : '';
+  log('info', 'ended', { won, title, score }); _keepLog();
   show(won ? 'won' : 'over');
 }
 
@@ -1059,10 +1529,19 @@ let _accumulator = 0;
 
 function frame() {
   const dt = Math.min(_clock.getDelta(), 0.1);       // a hidden window must not leap ahead
+  try { _frame(dt); } catch (error) { _failed(error); }
+}
+let _rest = 0;
+function _frame(dt) {
+  _readPad();
 
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
   if (state === 'help') {
-    if (_pressed.size) show(_helpFrom);
+    if (_pressed.size || wasClicked(0)) show(_helpFrom);
+  } else if (state === 'options') {
+    if (wasPressed('pause') || wasPressed('options')) closeOptions();
+  } else if (wasPressed('options') && state !== 'playing') {
+    openOptions();
   } else if (wasPressed('help') && state !== 'playing') {
     _helpFrom = state;
     show('help');
@@ -1074,6 +1553,7 @@ function frame() {
   } else if (state === 'paused') {
     if (wasPressed('pause')) show('playing');
     else if (wasPressed('leave') && history.length > 1) history.back();   // back to Game Vibes, mid-round
+    else if (typeof pausedInput === 'function') for (const key of _pressed) pausedInput(key);
   } else if (wasPressed('pause')) {
     show('paused');
   } else {
@@ -1092,12 +1572,19 @@ function frame() {
   _clicks.clear();
 
   if (typeof draw === 'function') draw(dt, _accumulator / STEP);
-  $('score').textContent = formatScore(score);
+  _announce(dt);
+  const points = formatScore(score); if ($('score').textContent !== points) $('score').textContent = points;
+  _sharpen(dt);
   shake = Math.max(0, shake - dt);
-  const shakeX = (Math.random() - 0.5) * shake, shakeY = (Math.random() - 0.5) * shake;
+  // Nothing moves behind a still screen, so it needs few pictures; and half as many while a board only waits.
+  const still = ['paused', 'help', 'options'].includes(state), easy = typeof resting === 'function' && resting();
+  _rest += dt;
+  if (_rest < (still ? 0.1 : easy ? 0.03 : 0)) return;
+  _rest = 0;
+  const rattle = calm() ? 0 : shake, shakeX = (Math.random() - 0.5) * rattle, shakeY = (Math.random() - 0.5) * rattle;
   camera.position.x += shakeX;
   camera.position.y += shakeY;
-  if (composer) composer.render(); else renderer.render(scene, camera);
+  if (composer && comfort.glow) composer.render(); else renderer.render(scene, camera);
   camera.position.x -= shakeX;
   camera.position.y -= shakeY;
 }
@@ -1105,6 +1592,7 @@ function frame() {
 build();
 if (typeof resized === 'function') resized();
 reset();
+_attend();
 renderer.setAnimationLoop(frame);
 </script>
 </body>
