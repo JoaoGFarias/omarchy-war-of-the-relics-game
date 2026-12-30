@@ -21,7 +21,7 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 - Forest and hills protect, and rams break gates.
 - Relic sites pay gold and heal whoever stands on them. Gold recruits units near your gate.
 - Felling enemies earns favour, which pays for your legend's power.
-- Each legend has its own hero, unique unit and power. There are three difficulty levels: Gentle rushes in, Even weighs every blow, and Fierce tries out whole turns and your answer to them. Your fastest win is kept for each.
+- Each legend has its own hero, unique unit and power. There are four difficulty levels: Gentle rushes in, Even weighs every blow, Fierce tries out 16 whole turns and your answer to each, and Legendary tries 160, each a change to the best so far. Played against each other, Legendary won 83 of 96 battles against Fierce. Your fastest win is kept for each.
 - Fafnir wakes on turn six and attacks everyone.
 - Put the cursor on an enemy to see how far it can reach.
 
@@ -31,7 +31,7 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 | Space / click | Choose a unit, then where to go or whom to hit |
 | N | Next unit that can still act |
 | U | Take back the last move |
-| R, then 1 to 6 | Recruit a unit |
+| R, then ← → and Space, or 1 to 6 | Recruit a unit |
 | F | Use your legend's power |
 | E | End your turn |
 | G | Give up, when paused |
@@ -40,6 +40,8 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 | Esc / P | Pause |
 | M | Sound on or off |
 | ? | Help, from the title or pause screen |
+
+With a gamepad, the stick or the cross stands for the arrows. A chooses, X uses the power, Y opens the recruit list, B takes back, the left bumper goes to the next unit, the right bumper ends the turn, the left trigger reads out, Start pauses.
 
 ## For everyone
 

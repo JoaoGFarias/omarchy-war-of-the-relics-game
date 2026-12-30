@@ -204,7 +204,7 @@ function build() {
   buildGlow(); $('recruit').onclick = () => { shop = !shop; }; $('power').onclick = () => { wantPower = true; };
   $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { wantUnit = pick; }; return b; }));
   $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${say(`t${n}`)}`; b.onclick = () => chooseSide(n); return b; }));
-  $('levels').replaceChildren(...['gentle', 'even', 'fierce'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
+  $('levels').replaceChildren(...['gentle', 'even', 'fierce', 'legendary'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
   $('end').onclick = () => { wantEnd = true; }; $('undo').onclick = () => { wantUndo = true; };
 }
 function resized() {

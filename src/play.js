@@ -66,23 +66,23 @@ let heraldTimer;
 function herald(text, side = 0, seconds = 0.95) { tell(text); $('herald').textContent = text; $('herald').style.setProperty('--side', tale(side).color); $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
 // ---- A round -------------------------------------------------------------------------------------
-let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, wantUnit = null, wantPower = false, lastSide = -1;
-let plan = null, tries = [];                 // the fierce computer's orders, and the turns it has tried
-let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
+let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, shopAt = 0, wantUnit = null, wantPower = false, lastSide = -1;
+let plan = null, tried = 0, foreseen = null; // the computer's orders, how many turns it has tried, and the best of them
+let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 3), preview_ = null;
 const relicPaint = new Map();
 function paintRelics(only, side) { for (const [i, r] of relics) { const s = i === only ? side : only === undefined ? g.own[i] : null; if (s === null) continue; if (s === undefined) { r.material = M.relic; continue; } const t = g.who[s]; if (!relicPaint.has(t)) relicPaint.set(t, new THREE.MeshStandardMaterial({ color: TALES[t].color, emissive: TALES[t].color, emissiveIntensity: 0.9, roughness: 0.2 })); r.material = relicPaint.get(t); } }
 // The fastest win is kept for each level; one from before there were such goes to the middle one.
 const fastest = { 1: saved.get('best', undefined), ...saved.get('fastest', {}) };
 function showBest() { best = fastest[g.level] ?? null; put_('best', best === null ? '—' : formatScore(best)); }
 function chooseSide(n) { side_ = n; saved.set('legend', n); fresh = true; reset(); tell($('versus').textContent); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
-function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); tell($('level-says').textContent); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 3); saved.set('level', level_); fresh = true; reset(); tell($('level-says').textContent); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 function reset() {
   const waiting = FIXED_SEED ? null : restore(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
   if (old) g = old; else if (!looking || !preview_ || preview_.over || preview_.who[0] !== side_ || preview_.level !== level_) { const others = [0, 1, 2, 3].filter(n => n !== side_); g = newBattle([side_, FIXED_SEED ? others[0] : others[Math.floor(random() * 3)]], level_); } else g = preview_;
-  plan = null; tries = []; gone.clear(); preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
+  plan = null; tried = 0; foreseen = null; gone.clear(); preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
   scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); paintRelics(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
-  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; put_('versus', [say('versus', { a: heroOf(0), b: heroOf(1) }), say('colon', { a: powerName(0), b: say(`says${g.who[0]}`) }), say('colon', { a: say(`k_${tale(0).unique}`), b: say(`n_${tale(0).unique}`) })].join('\n')); put_('level-says', say(['gentleSays', 'evenSays', 'fierceSays'][g.level])); showBest();
+  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; put_('versus', [say('versus', { a: heroOf(0), b: heroOf(1) }), say('colon', { a: powerName(0), b: say(`says${g.who[0]}`) }), say('colon', { a: say(`k_${tale(0).unique}`), b: say(`n_${tale(0).unique}`) })].join('\n')); put_('level-says', say(['gentleSays', 'evenSays', 'fierceSays', 'legendarySays'][g.level])); showBest();
   [...$('legends').children].forEach((b, n) => { b.classList.toggle('on', n === g.who[0]); b.setAttribute('aria-pressed', n === g.who[0]); }); [...$('levels').children].forEach((b, n) => { b.classList.toggle('on', n === g.level); b.setAttribute('aria-pressed', n === g.level); });
 }
 function screenInput(key) {
@@ -137,23 +137,25 @@ function update(dt) {
   if (g.over) { closing += dt; if (closing > 0.5) finish(); return; }
   if (g.side) {
     thinkWait += dt; if (thinkWait < 0.12) return; thinkWait = 0;
-    if (g.level === 2 && !plan) {                                // one whole turn tried in each step, so the picture goes on
-      tries.push(foresee(roads, tries.length)); thinkWait = 0.1; if (tries.length < TRIES) return;
-      plan = tries.reduce((a, b) => b.worth > a.worth ? b : a).orders; log('info', 'thought', { worth: Math.round(Math.max(...tries.map(o => o.worth))), orders: plan.length }); tries = [];
+    if (g.level > 1 && !plan) {                                // one whole turn tried in each step, so the picture goes on
+      const next = foresee(roads, tried++, foreseen?.mind); if (!foreseen || next.worth > foreseen.worth) foreseen = next; thinkWait = g.level === 3 ? 0.115 : 0.1; if (tried < TRIES[g.level]) return;
+      plan = foreseen.orders; log('info', 'thought', { worth: Math.round(foreseen.worth), orders: plan.length }); tried = 0; foreseen = null;
     }
     if (plan) { const order = plan.shift(); act(order ? obey(order) : endTurn()); if (g.side === 0) plan = null; }
     else { const extra = spend(), order = extra ? null : nextOrder(roads); act(extra ?? (order ? carryOut(order) : endTurn())); }
     score = g.turn; before = null; keep(); dirty = true; return;
   }
   const h = HEX[cursor], go = (c, r) => { r = clamp(r, 0, ROWS - 1); pointAt(at(clamp(c, 0, r & 1 ? 11 : 12), r)); };
-  if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
+  const wares = Object.keys(PRICE), along = shop ? (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0) : 0, buy = shop && wasPressed('action');
+  if (along) { shopAt = (shopAt + along + wares.length) % wares.length; offer(); } else if (buy) wantUnit = wares[shopAt];
+  else if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
   if (pointer.distanceTo(lastPointer) > 0.002) {
     lastPointer.copy(pointer); const p = pickPlane(0.1);
     const near = p && HEX.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.87); if (near) pointAt(near.i);
   }
   if (dirty) mark();
   const key = ['one', 'two', 'three', 'four', 'five', 'six'].findIndex(k => wasPressed(k)); if (key >= 0) wantUnit = Object.keys(PRICE)[key];
-  if (wasPressed('recruit')) shop = !shop;
+  if (wasPressed('recruit')) { shop = !shop; if (shop) offer(); }
   if (wantUnit) { const pick = wantUnit; wantUnit = null; if (canRecruit(0, pick)) { act(recruit(0, pick)); before = null; choose(null); keep(); } else refuse(); return; }
   if (wasPressed('power') || wantPower) { wantPower = false; const events = g.boost ? null : usePower(0); if (events) { act(events); before = null; choose(null); keep(); } else refuse(); return; }
   if (wasPressed('next')) nextUnit();
@@ -164,6 +166,8 @@ function update(dt) {
   wantEnd = wantUndo = false;
 }
 
+// The unit in the recruit list that left, right and Space are at, read out.
+function offer() { const pick = Object.keys(PRICE)[shopAt]; sound(300, 0.025, 'triangle', 300, 0.05); tell(`${say(`k_${kindOf(0, pick)}`)}, ${say('price', { n: PRICE[pick] })}`); }
 // How the battle stands, read out when asked for.
 const standingNow = () => [say('turn', { n: g.turn }), `${gateName(0)} ${g.gates[0]}/${GATE_HP}`, `${gateName(1)} ${g.gates[1]}/${GATE_HP}`, ...['gold', 'favour', 'sites', 'omen', 'ready'].map(id => $(id).textContent), ...info()].filter(Boolean).join('. ');
 // Each hex in words, as the mirror for screen readers shows them.
@@ -198,7 +202,7 @@ function money(mine) {
   const sites = relics.size, most = Math.max(...g.hold), who = g.hold[0] >= g.hold[1] ? 0 : 1, wake = WAKES - g.turn;
   put_('gold', say('gold', { n: g.gold[0], more: 2 + owned(0) })); put_('favour', say('favour', { n: g.favour[0] })); put_('sites', say('sites', { n: owned(0), all: sites, them: owned(1) }));
   const omen = most ? say(who ? 'theyHold' : 'youHold', { n: HOLD - most }) : !g.woken && wake <= 2 ? (wake < 1 ? say('stirsNow') : say('stirs', { n: wake })) : ''; if (omen && omen !== $('omen').textContent) tell(omen); put_('omen', omen); $('omen').hidden = !omen;
-  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n]; if (!b.firstChild) b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${say(`k_${kindOf(0, pick)}`)}`; b.lastChild.textContent = say('price', { n: PRICE[pick] }); b.title = say(`n_${kindOf(0, pick)}`); b.disabled = !canRecruit(0, pick); });
+  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n]; if (!b.firstChild) b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${say(`k_${kindOf(0, pick)}`)}`; b.lastChild.textContent = say('price', { n: PRICE[pick] }); b.title = say(`n_${kindOf(0, pick)}`); b.disabled = !canRecruit(0, pick); b.classList.toggle('at', n === shopAt); });
   const able = g.favour[0] >= FAVOUR && !g.boost; $('power').disabled = !mine || !able; $('power').classList.toggle('call', mine && able); put_('power-name', powerName(0)); $('power').title = say('costs', { what: say(`says${g.who[0]}`), n: FAVOUR }); $('recruit').disabled = !mine; $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
 }
 let begun = false;                         // whether the turn a battle opens with has been read out
@@ -224,6 +228,6 @@ function draw(dt) {
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035); if (!calm()) { motes.rotation.y = Math.sin(clock * 0.05) * 0.2; motes.position.y = Math.sin(clock * 0.4) * 0.3; }
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
+  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${shopAt}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
   if (text !== lastInfo) { lastInfo = text; money(mine); $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); put_('ready', mine ? (ready.length ? say('ready', { n: ready.length }) : say('allDone')) : ''); if (mine) mirror(say('map'), hexes(), cursor, i => { if (myTurn()) { cursor = i; dirty = true; mark(); press(i); } }); }
 }

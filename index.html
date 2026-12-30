@@ -41,7 +41,7 @@
   .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
   #hud { gap: 10px; align-items: center; } #hud .right { margin-left: auto; }
   #omen { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); padding: 5px 14px; border-radius: 8px; font-size: 17px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--yellow); visibility: hidden; } .playing #omen { visibility: visible; }
-  #shop { position: fixed; right: 20px; bottom: 88px; display: flex; gap: 8px; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; }
+  #shop { position: fixed; right: 20px; bottom: 88px; display: flex; gap: 8px; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; } #shop button.at { outline: 3px solid var(--yellow); outline-offset: 2px; }
   [hidden] { display: none !important; }
   #help table { margin: 12px auto; border-spacing: 20px 6px; font-size: 18px; text-align: left; }
   #over-detail, #versus { white-space: pre-line; line-height: 1.5; } #versus { max-width: 820px; margin: 0 auto !important; } #help table { font-size: 16px !important; border-spacing: 20px 3px !important; }
@@ -134,7 +134,7 @@ const ACTIONS = {
   next: ['n'], undo: ['u'], end: ['e'], recruit: ['r'], power: ['f'],
   one: ['Digit1'], two: ['Digit2'], three: ['Digit3'], four: ['Digit4'], five: ['Digit5'], six: ['Digit6'],
 };
-const PAD = { 1: 'x', 2: 'h', 3: 'u', 8: '?' };      // what a gamepad's other buttons press
+const PAD = { 1: 'u', 2: 'f', 3: 'r', 4: 'n', 5: 'e', 6: 'i', 8: '?' };      // what a gamepad's other buttons press
 
 // ---- Kit: what every game shares and can be tested without a page ----------------------------------
 // Languages. words: { en: { key: 'text with {gaps}' or { one, other } }, ... }. English has every key; a
@@ -224,7 +224,7 @@ const WORDS = {
   en: {
     title: 'WAR OF THE RELICS', goal: 'Break the enemy gate, or hold all three relics for four turns.', how: 'Arrows or mouse to aim · {Space} or click to choose, move and strike · {E} ends the turn',
     resume: '{Space} continues your battle · {N} starts a new one', keysTitle: '1 to 4 legend · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this battle', best: 'FASTEST WIN', gentle: 'Gentle',
-    even: 'Even', fierce: 'Fierce', gentleSays: 'Rushes in, misses its best blows and earns less gold', evenSays: 'Weighs every blow, on the same terms as you', fierceSays: 'Thinks through whole turns, and your answer to them',
+    even: 'Even', fierce: 'Fierce', gentleSays: 'Rushes in, misses its best blows and earns less gold', evenSays: 'Weighs every blow, on the same terms as you', fierceSays: 'Thinks through whole turns, and your answer to them', legendary: 'Legendary', legendarySays: 'Thinks ten times as long as Fierce, and changes its mind for the better',
     versus: '{a} against {b}', colon: '{a}: {b}', t0: 'Norse', t1: 'King Arthur', t2: 'Greek myth', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'King Arthur', hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olympus', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Holy Grail', power2: 'Zeus’s bolt', power3: 'Hero’s boast', says0: 'All your units move 1 further and gain 1 attack this turn', says1: 'All your units heal 3',
     says2: 'Strikes the strongest enemy for 8', says3: 'Your units gain 1 attack this turn and heal 1', k_hero: 'Hero', k_warrior: 'Warrior', k_spear: 'Spearman', k_archer: 'Archer', k_rider: 'Rider', k_ram: 'Ram',
@@ -241,7 +241,7 @@ const WORDS = {
     noWay: 'Can’t be crossed', enter: 'Costs {n} to enter', cover: '+{n} defence', free: 'Unclaimed', yours: 'Yours', theirs: 'Theirs', pays: 'Pays 1 gold a turn, heals {n}', victory: 'VICTORY', defeat: 'DEFEAT', yielded: 'YOU YIELD',
     after: { one: 'After {n} turn', other: 'After {n} turns' }, lostGate: '{who} broke your gate', lostRelics: '{who} held every relic', lostArmy: 'Your army was lost', lostYield: 'The battle is given up',
     wonGate: 'The enemy gate is broken', wonRelics: 'You held every relic', wonArmy: 'The enemy army is beaten', fallen: 'Lost {mine} · Felled {theirs}', kMove: 'Move the cursor',
-    kChoose: 'Choose a unit, then where to go or whom to hit', kMouse: 'Point and click; right click lets go', kNext: 'Next unit that can still act', kUndo: 'Take back the last move', kRecruit: 'Recruit near your gate, then 1 to 6',
+    kChoose: 'Choose a unit, then where to go or whom to hit', kMouse: 'Point and click; right click lets go', kNext: 'Next unit that can still act', kUndo: 'Take back the last move', kRecruit: 'Recruit near your gate, then ← → and Space, or 1 to 6',
     kPower: 'Use your legend’s power, for 4 favour', kEnd: 'End your turn', rule1: 'Allies beside a target add to your blow. Stepping next to an enemy ends a move.',
     rule2: 'Forest and hills protect. Relic sites pay gold and heal. Put the cursor on an enemy to see its reach.', map: 'The land', mine: 'yours, {what}', foe: 'enemy, {what}', canGo: 'can move here', canHit: 'can be hit',
     health: '{who}, {n} of {all}', struck: '{who}: −{n}, {left} left', falls: '{who} falls', claims: 'Shrine taken: {who}', joins: 'Joins: {who}',
@@ -249,7 +249,7 @@ const WORDS = {
   pt: {
     title: 'GUERRA DAS RELÍQUIAS', goal: 'Quebre o portão inimigo, ou mantenha as três relíquias por quatro turnos.', how: 'Setas ou mouse para mirar · {Space} ou clique para escolher, mover e atacar · {E} encerra o turno',
     resume: '{Space} continua sua batalha · {N} começa outra', keysTitle: '1 a 4 lenda · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta batalha', best: 'VITÓRIA MAIS RÁPIDA', gentle: 'Suave',
-    even: 'Médio', fierce: 'Feroz', gentleSays: 'Ataca sem pensar, perde seus melhores golpes e ganha menos ouro', evenSays: 'Pesa cada golpe, nas mesmas condições que você', fierceSays: 'Pensa em turnos inteiros, e na sua resposta',
+    even: 'Médio', fierce: 'Feroz', gentleSays: 'Ataca sem pensar, perde seus melhores golpes e ganha menos ouro', evenSays: 'Pesa cada golpe, nas mesmas condições que você', fierceSays: 'Pensa em turnos inteiros, e na sua resposta', legendary: 'Lendário', legendarySays: 'Pensa dez vezes mais que o Feroz, e muda de ideia para melhor',
     versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rei Arthur', t2: 'Mito grego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rei Arthur', hero2: 'Perseu', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Graal', power2: 'Raio de Zeus', power3: 'Bravata do herói', says0: 'Todas as suas unidades movem 1 a mais e ganham 1 de ataque neste turno',
     says1: 'Todas as suas unidades curam 3', says2: 'Atinge o inimigo mais forte com 8', says3: 'Suas unidades ganham 1 de ataque neste turno e curam 1', k_hero: 'Herói', k_warrior: 'Guerreiro', k_spear: 'Lanceiro',
@@ -268,7 +268,7 @@ const WORDS = {
     pays: 'Rende 1 de ouro por turno, cura {n}', victory: 'VITÓRIA', defeat: 'DERROTA', yielded: 'VOCÊ SE RENDE', after: { one: 'Após {n} turno', other: 'Após {n} turnos' }, lostGate: '{who} quebrou seu portão',
     lostRelics: '{who} manteve todas as relíquias', lostArmy: 'Seu exército foi perdido', lostYield: 'A batalha foi abandonada', wonGate: 'O portão inimigo foi quebrado', wonRelics: 'Você manteve todas as relíquias',
     wonArmy: 'O exército inimigo foi derrotado', fallen: 'Perdas {mine} · Derrotados {theirs}', kMove: 'Mover o cursor', kChoose: 'Escolher uma unidade, depois aonde ir ou quem atacar', kMouse: 'Aponte e clique; botão direito solta',
-    kNext: 'Próxima unidade que ainda pode agir', kUndo: 'Desfazer o último movimento', kRecruit: 'Recrutar perto do portão, depois 1 a 6', kPower: 'Usar o poder da sua lenda, por 4 de favor', kEnd: 'Encerrar seu turno',
+    kNext: 'Próxima unidade que ainda pode agir', kUndo: 'Desfazer o último movimento', kRecruit: 'Recrutar perto do portão, depois ← → e Espaço, ou 1 a 6', kPower: 'Usar o poder da sua lenda, por 4 de favor', kEnd: 'Encerrar seu turno',
     rule1: 'Aliados ao lado do alvo reforçam seu golpe. Parar junto a um inimigo encerra o movimento.', rule2: 'Florestas e colinas protegem. Santuários rendem ouro e curam. Ponha o cursor num inimigo para ver seu alcance.',
     map: 'O terreno', mine: 'sua unidade, {what}', foe: 'inimigo, {what}', canGo: 'pode mover para cá', canHit: 'pode ser atacado', health: '{who}, {n} de {all}', struck: '{who}: −{n}, restam {left}', falls: '{who} cai',
     claims: 'Santuário tomado: {who}', joins: 'Chega: {who}',
@@ -276,7 +276,7 @@ const WORDS = {
   es: {
     title: 'GUERRA DE LAS RELIQUIAS', goal: 'Rompe la puerta enemiga, o conserva las tres reliquias durante cuatro turnos.', how: 'Flechas o ratón para apuntar · {Space} o clic para elegir, mover y atacar · {E} termina el turno',
     resume: '{Space} sigue tu batalla · {N} empieza otra', keysTitle: '1 a 4 leyenda · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para rendirte en esta batalla', best: 'VICTORIA MÁS RÁPIDA', gentle: 'Suave',
-    even: 'Medio', fierce: 'Feroz', gentleSays: 'Se lanza sin pensar, desperdicia sus mejores golpes y gana menos oro', evenSays: 'Sopesa cada golpe, en igualdad contigo', fierceSays: 'Piensa turnos enteros, y tu respuesta',
+    even: 'Medio', fierce: 'Feroz', gentleSays: 'Se lanza sin pensar, desperdicia sus mejores golpes y gana menos oro', evenSays: 'Sopesa cada golpe, en igualdad contigo', fierceSays: 'Piensa turnos enteros, y tu respuesta', legendary: 'Legendario', legendarySays: 'Piensa diez veces más que Feroz, y cambia de idea para mejor',
     versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rey Arturo', t2: 'Mito griego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rey Arturo', hero2: 'Perseo', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Grial', power2: 'Rayo de Zeus', power3: 'Alarde del héroe', says0: 'Todas tus unidades mueven 1 más y ganan 1 de ataque este turno',
     says1: 'Todas tus unidades curan 3', says2: 'Golpea al enemigo más fuerte con 8', says3: 'Tus unidades ganan 1 de ataque este turno y curan 1', k_hero: 'Héroe', k_warrior: 'Guerrero', k_spear: 'Lancero', k_archer: 'Arquero',
@@ -294,7 +294,7 @@ const WORDS = {
     pays: 'Da 1 de oro por turno, cura {n}', victory: 'VICTORIA', defeat: 'DERROTA', yielded: 'TE RINDES', after: { one: 'Tras {n} turno', other: 'Tras {n} turnos' }, lostGate: '{who} rompió tu puerta',
     lostRelics: '{who} conservó todas las reliquias', lostArmy: 'Tu ejército se perdió', lostYield: 'La batalla queda abandonada', wonGate: 'La puerta enemiga está rota', wonRelics: 'Conservaste todas las reliquias',
     wonArmy: 'El ejército enemigo está derrotado', fallen: 'Bajas {mine} · Derrotados {theirs}', kMove: 'Mover el cursor', kChoose: 'Elegir una unidad, luego adónde ir o a quién atacar',
-    kMouse: 'Señala y haz clic; el clic derecho suelta', kNext: 'Siguiente unidad que aún puede actuar', kUndo: 'Deshacer el último movimiento', kRecruit: 'Reclutar junto a tu puerta, luego 1 a 6',
+    kMouse: 'Señala y haz clic; el clic derecho suelta', kNext: 'Siguiente unidad que aún puede actuar', kUndo: 'Deshacer el último movimiento', kRecruit: 'Reclutar junto a tu puerta, luego ← → y Espacio, o 1 a 6',
     kPower: 'Usar el poder de tu leyenda, por 4 de favor', kEnd: 'Terminar tu turno', rule1: 'Los aliados junto al objetivo refuerzan tu golpe. Pisar junto a un enemigo termina el movimiento.',
     rule2: 'Bosques y colinas protegen. Los santuarios dan oro y curan. Pon el cursor sobre un enemigo para ver su alcance.', map: 'El terreno', mine: 'tu unidad, {what}', foe: 'enemigo, {what}', canGo: 'puede moverse aquí',
     canHit: 'se le puede atacar', health: '{who}, {n} de {all}', struck: '{who}: −{n}, quedan {left}', falls: 'Cae {who}', claims: 'Santuario tomado: {who}', joins: 'Se une: {who}',
@@ -303,7 +303,7 @@ const WORDS = {
     title: 'GUERRE DES RELIQUES', goal: 'Brisez la porte ennemie, ou tenez les trois reliques pendant quatre tours.', how: 'Flèches ou souris pour viser · {Space} ou clic pour choisir, bouger et frapper · {E} finit le tour',
     resume: '{Space} reprend votre bataille · {N} en commence une autre', keysTitle: '1 à 4 légende · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette bataille',
     best: 'VICTOIRE LA PLUS RAPIDE', gentle: 'Doux', even: 'Moyen', fierce: 'Féroce', gentleSays: 'Fonce, manque ses meilleurs coups et gagne moins d’or', evenSays: 'Pèse chaque coup, à armes égales',
-    fierceSays: 'Réfléchit à des tours entiers, et à votre réponse', versus: '{a} contre {b}', colon: '{a} : {b}', t0: 'Nordiques', t1: 'Roi Arthur', t2: 'Mythe grec', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Roi Arthur',
+    fierceSays: 'Réfléchit à des tours entiers, et à votre réponse', legendary: 'Légendaire', legendarySays: 'Réfléchit dix fois plus que Féroce, et change d’avis pour le mieux', versus: '{a} contre {b}', colon: '{a} : {b}', t0: 'Nordiques', t1: 'Roi Arthur', t2: 'Mythe grec', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Roi Arthur',
     hero2: 'Persée', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olympe', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Saint Graal', power2: 'Foudre de Zeus', power3: 'Vantardise du héros',
     says0: 'Toutes vos unités avancent de 1 de plus et gagnent 1 en attaque ce tour-ci', says1: 'Toutes vos unités guérissent de 3', says2: 'Frappe l’ennemi le plus fort de 8',
     says3: 'Vos unités gagnent 1 en attaque ce tour-ci et guérissent de 1', k_hero: 'Héros', k_warrior: 'Guerrier', k_spear: 'Lancier', k_archer: 'Archer', k_rider: 'Cavalier', k_ram: 'Bélier', k_valkyrie: 'Valkyrie',
@@ -322,7 +322,7 @@ const WORDS = {
     pays: 'Rapporte 1 pièce d’or par tour, guérit {n}', victory: 'VICTOIRE', defeat: 'DÉFAITE', yielded: 'VOUS CÉDEZ', after: { one: 'Après {n} tour', other: 'Après {n} tours' }, lostGate: '{who} a brisé votre porte',
     lostRelics: '{who} a tenu toutes les reliques', lostArmy: 'Votre armée est perdue', lostYield: 'La bataille est abandonnée', wonGate: 'La porte ennemie est brisée', wonRelics: 'Vous avez tenu toutes les reliques',
     wonArmy: 'L’armée ennemie est battue', fallen: 'Pertes {mine} · Vaincus {theirs}', kMove: 'Déplacer le curseur', kChoose: 'Choisir une unité, puis où aller ou qui frapper', kMouse: 'Pointez et cliquez ; le clic droit relâche',
-    kNext: 'Unité suivante qui peut encore agir', kUndo: 'Annuler le dernier mouvement', kRecruit: 'Recruter près de votre porte, puis 1 à 6', kPower: 'Utiliser le pouvoir de votre légende, pour 4 faveurs', kEnd: 'Finir votre tour',
+    kNext: 'Unité suivante qui peut encore agir', kUndo: 'Annuler le dernier mouvement', kRecruit: 'Recruter près de votre porte, puis ← → et Espace, ou 1 à 6', kPower: 'Utiliser le pouvoir de votre légende, pour 4 faveurs', kEnd: 'Finir votre tour',
     rule1: 'Les alliés près de la cible renforcent votre coup. S’approcher d’un ennemi met fin au mouvement.',
     rule2: 'Forêts et collines protègent. Les sanctuaires rapportent de l’or et guérissent. Placez le curseur sur un ennemi pour voir sa portée.', map: 'Le terrain', mine: 'à vous, {what}', foe: 'ennemi, {what}',
     canGo: 'peut venir ici', canHit: 'peut être frappé', health: '{who}, {n} sur {all}', struck: '{who} : −{n}, reste {left}', falls: '{who} tombe', claims: 'Sanctuaire pris : {who}', joins: 'Rejoint : {who}',
@@ -331,7 +331,7 @@ const WORDS = {
     title: 'KRIEG DER RELIKTE', goal: 'Brich das feindliche Tor, oder halte alle drei Relikte vier Runden lang.', how: 'Pfeile oder Maus zum Zielen · {Space} oder Klick zum Wählen, Ziehen und Angreifen · {E} beendet die Runde',
     resume: '{Space} setzt deine Schlacht fort · {N} beginnt eine neue', keysTitle: '1 bis 4 Legende · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diese Schlacht aufzugeben', best: 'SCHNELLSTER SIEG',
     gentle: 'Sanft', even: 'Mittel', fierce: 'Grimmig', gentleSays: 'Stürmt los, übersieht seine besten Hiebe und verdient weniger Gold', evenSays: 'Wägt jeden Hieb ab, zu gleichen Bedingungen',
-    fierceSays: 'Denkt ganze Runden durch, und deine Antwort darauf', versus: '{a} gegen {b}', colon: '{a}: {b}', t0: 'Nordisch', t1: 'König Artus', t2: 'Griechisch', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'König Artus',
+    fierceSays: 'Denkt ganze Runden durch, und deine Antwort darauf', legendary: 'Legendär', legendarySays: 'Denkt zehnmal so lange nach wie Grimmig, und besinnt sich eines Besseren', versus: '{a} gegen {b}', colon: '{a}: {b}', t0: 'Nordisch', t1: 'König Artus', t2: 'Griechisch', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'König Artus',
     hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olymp', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Heiliger Gral', power2: 'Blitz des Zeus', power3: 'Prahlerei des Helden',
     says0: 'Alle deine Einheiten ziehen 1 weiter und haben diese Runde 1 Angriff mehr', says1: 'Alle deine Einheiten heilen 3', says2: 'Trifft den stärksten Gegner mit 8',
     says3: 'Deine Einheiten haben diese Runde 1 Angriff mehr und heilen 1', k_hero: 'Held', k_warrior: 'Krieger', k_spear: 'Speerträger', k_archer: 'Bogenschütze', k_rider: 'Reiter', k_ram: 'Rammbock', k_valkyrie: 'Walküre',
@@ -350,7 +350,7 @@ const WORDS = {
     pays: 'Bringt 1 Gold pro Runde, heilt {n}', victory: 'SIEG', defeat: 'NIEDERLAGE', yielded: 'DU GIBST AUF', after: { one: 'Nach {n} Runde', other: 'Nach {n} Runden' }, lostGate: '{who} hat dein Tor gebrochen',
     lostRelics: '{who} hielt alle Relikte', lostArmy: 'Dein Heer ging verloren', lostYield: 'Die Schlacht ist aufgegeben', wonGate: 'Das feindliche Tor ist gebrochen', wonRelics: 'Du hast alle Relikte gehalten',
     wonArmy: 'Das feindliche Heer ist geschlagen', fallen: 'Verloren {mine} · Besiegt {theirs}', kMove: 'Den Cursor bewegen', kChoose: 'Eine Einheit wählen, dann wohin sie geht oder wen sie trifft',
-    kMouse: 'Zeigen und klicken; Rechtsklick lässt los', kNext: 'Nächste Einheit, die noch handeln kann', kUndo: 'Den letzten Zug zurücknehmen', kRecruit: 'Am eigenen Tor anwerben, dann 1 bis 6',
+    kMouse: 'Zeigen und klicken; Rechtsklick lässt los', kNext: 'Nächste Einheit, die noch handeln kann', kUndo: 'Den letzten Zug zurücknehmen', kRecruit: 'Am eigenen Tor anwerben, dann ← → und Leertaste, oder 1 bis 6',
     kPower: 'Die Kraft deiner Legende nutzen, für 4 Gunst', kEnd: 'Deine Runde beenden', rule1: 'Verbündete neben dem Ziel verstärken deinen Hieb. Ein Schritt neben einen Gegner beendet den Zug.',
     rule2: 'Wald und Hügel schützen. Schreine bringen Gold und heilen. Zeig auf einen Gegner, um seine Reichweite zu sehen.', map: 'Das Land', mine: 'deine Einheit, {what}', foe: 'Gegner, {what}', canGo: 'kann hierher ziehen',
     canHit: 'kann getroffen werden', health: '{who}, {n} von {all}', struck: '{who}: −{n}, noch {left}', falls: '{who} fällt', claims: 'Schrein genommen: {who}', joins: 'Neu dabei: {who}',
@@ -901,8 +901,9 @@ function usePower(side) {
 
 // ---- The computer's turn -------------------------------------------------------------------------
 // What a side minds: danger ahead, being hit back, and whom it is after. The gentle computer sees no danger,
-// and starts with its poorest blow.
-const PLAIN = { fear: 1, back: 0.7, prey: null }, CARELESS = { fear: 0, back: 0, prey: null };
+// and starts with its poorest blow. The rest is for the legendary one: how it values pushing on, keeping together
+// and relics, and a whim, a liking for some moves over others that changes from try to try.
+const PLAIN = { fear: 1, back: 0.7, prey: null, push: 1, pack: 1, relic: 1, whim: 0, wild: 0 }, CARELESS = { ...PLAIN, fear: 0, back: 0 };
 const mindOf = side => side && !g.level ? CARELESS : PLAIN;
 // One unit's best plan: where to stand and whom to strike, weighing blows given, taken and risked.
 function think(u, roads, mind = PLAIN) {
@@ -912,15 +913,15 @@ function think(u, roads, mind = PLAIN) {
   let best = null;
   for (const i of stops(u)) {
     const land = TERRAIN[g.land[i]];
-    let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) + land.guard * 0.7;
-    place -= Math.max(0, pack - 2.5 - road[i]) * 0.9;            // don't outrun the others
+    let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) * mind.push + land.guard * 0.7;
+    place -= Math.max(0, pack - 2.5 - road[i]) * 0.9 * mind.pack;   // don't outrun the others
     if (raiders.length && u.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
-    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
+    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5 * mind.relic; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
     if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - u.hp) * 0.9 + 0.4;
     const risk = foes.reduce((sum, o) => sum + (gap(i, o.at) <= KIND[o.kind].move + KIND[o.kind].range - 1 ? KIND[o.kind].hit : 0), 0);
     place -= risk * mind.fear * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - 0.5 * u.hp / me.hp);
     for (const foe of [null, ...targets(u, i)]) {
-      let score = place;
+      let score = place + mind.wild * liking(mind.whim, u.id, i, foe);
       if (foe) {
         const f = forecast(u, foe, i);
         if (foe.gate !== undefined) score += f.dealt * 1.5 + (f.left ? 0 : 100);
@@ -931,6 +932,12 @@ function think(u, roads, mind = PLAIN) {
     }
   }
   return best;
+}
+// Between minus and plus a half, always the same for the same whim and move.
+function liking(whim, id, i, foe) {
+  let h = Math.imul(whim ^ id * 7919 ^ i * 104729 ^ (foe ? (foe.id ?? 99) + 1 : 0) * 1299709, 2654435761);
+  h = Math.imul(h ^ h >>> 15, 2246822519);
+  return ((h ^ h >>> 13) >>> 0) / 4294967296 - 0.5;
 }
 // The next thing the side to play does, or null when it is finished.
 function nextOrder(roads, mind = mindOf(g.side)) {
@@ -954,9 +961,20 @@ function carryOut({ u, goal, foe }) {
 }
 
 // The fierce computer tries whole turns on a copy of the battle, each with other things in mind, looks at how
-// the other side would answer, and keeps the turn that leaves it best off.
-const TRIES = 16, PREY = ['hero', 'archer', 'rider', 'ram', null];
-const mindFor = k => k ? { fear: [0.5, 1, 1.6, 2.4][k % 4], back: [0.4, 0.7, 1, 1.3][k >> 2], prey: PREY[k % 5] } : PLAIN;
+// the other side would answer, and keeps the turn that leaves it best off. The legendary one goes on from there:
+// each further try is a change to the best so far.
+const TRIES = { 2: 16, 3: 160 }, PREY = ['hero', 'archer', 'rider', 'ram', null];
+const mindFor = k => k ? { ...PLAIN, fear: [0.5, 1, 1.6, 2.4][k % 4], back: [0.4, 0.7, 1, 1.3][k >> 2], prey: PREY[k % 5] } : PLAIN;
+// A mind a little unlike another. seed: a whole number above 0, whose luck is always the same.
+function stray(mind, seed) {
+  let s = seed;
+  const luck = () => { s = s * 48271 % 2147483647; return s / 2147483647; }, near = v => v * Math.exp((luck() - 0.5) * 1.2);
+  luck();
+  return {
+    fear: near(mind.fear), back: near(mind.back), prey: Math.floor(luck() * 10) < 3 ? PREY[Math.floor(luck() * 5)] : mind.prey, push: near(mind.push), pack: near(mind.pack), relic: near(mind.relic),
+    whim: Math.floor(luck() * 10) < 6 || !mind.whim ? 1 + Math.floor(luck() * 1e9) : mind.whim, wild: luck() * 6,
+  };
+}
 // How a battle stands for a side.
 function standing(side) {
   const other = 1 - side, sign = u => u.side === side ? 1 : u.side === other ? -1 : 0;
@@ -975,14 +993,15 @@ function playTurn(roads, mind) {
   }
   return orders;
 }
-function foresee(roads, k) {
-  const battle = g, side = g.side;
+// k: which try this is. best: the mind behind the best turn so far.
+function foresee(roads, k, best) {
+  const battle = g, side = g.side, mind = k < 16 ? mindFor(k) : stray(best, g.turn * 1000 + k);
   g = structuredClone(battle);
-  const orders = playTurn(roads, mindFor(k));
+  const orders = playTurn(roads, mind);
   playTurn(roads);
   const worth = standing(side);
   g = battle;
-  return { orders, worth };
+  return { orders, worth, mind };
 }
 function obey(order) {
   if (order === 'spend') return spend();
@@ -1252,7 +1271,7 @@ function build() {
   buildGlow(); $('recruit').onclick = () => { shop = !shop; }; $('power').onclick = () => { wantPower = true; };
   $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { wantUnit = pick; }; return b; }));
   $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${say(`t${n}`)}`; b.onclick = () => chooseSide(n); return b; }));
-  $('levels').replaceChildren(...['gentle', 'even', 'fierce'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
+  $('levels').replaceChildren(...['gentle', 'even', 'fierce', 'legendary'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
   $('end').onclick = () => { wantEnd = true; }; $('undo').onclick = () => { wantUndo = true; };
 }
 function resized() {
@@ -1328,23 +1347,23 @@ let heraldTimer;
 function herald(text, side = 0, seconds = 0.95) { tell(text); $('herald').textContent = text; $('herald').style.setProperty('--side', tale(side).color); $('herald').className = `show ${side ? 'them' : 'us'}`; clearTimeout(heraldTimer); heraldTimer = setTimeout(() => { $('herald').className = ''; }, seconds * 1000); }
 
 // ---- A round -------------------------------------------------------------------------------------
-let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, wantUnit = null, wantPower = false, lastSide = -1;
-let plan = null, tries = [];                 // the fierce computer's orders, and the turns it has tried
-let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 2), preview_ = null;
+let cursor = 0, chosen = null, marks = new Map(), before = null, roads, fresh = false, wantEnd = false, wantUndo = false, thinkWait = 0, lastPointer = new THREE.Vector2(9, 9), dirty = true, closing = 0, shop = false, shopAt = 0, wantUnit = null, wantPower = false, lastSide = -1;
+let plan = null, tried = 0, foreseen = null; // the computer's orders, how many turns it has tried, and the best of them
+let side_ = clamp(saved.get('legend', 0) | 0, 0, 3), level_ = clamp(saved.get('level', 1) | 0, 0, 3), preview_ = null;
 const relicPaint = new Map();
 function paintRelics(only, side) { for (const [i, r] of relics) { const s = i === only ? side : only === undefined ? g.own[i] : null; if (s === null) continue; if (s === undefined) { r.material = M.relic; continue; } const t = g.who[s]; if (!relicPaint.has(t)) relicPaint.set(t, new THREE.MeshStandardMaterial({ color: TALES[t].color, emissive: TALES[t].color, emissiveIntensity: 0.9, roughness: 0.2 })); r.material = relicPaint.get(t); } }
 // The fastest win is kept for each level; one from before there were such goes to the middle one.
 const fastest = { 1: saved.get('best', undefined), ...saved.get('fastest', {}) };
 function showBest() { best = fastest[g.level] ?? null; put_('best', best === null ? '—' : formatScore(best)); }
 function chooseSide(n) { side_ = n; saved.set('legend', n); fresh = true; reset(); tell($('versus').textContent); sound(440 + n * 60, 0.1, 'triangle', 520 + n * 60, 0.12); }
-function chooseLevel(n) { level_ = clamp(n, 0, 2); saved.set('level', level_); fresh = true; reset(); tell($('level-says').textContent); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
+function chooseLevel(n) { level_ = clamp(n, 0, 3); saved.set('level', level_); fresh = true; reset(); tell($('level-says').textContent); sound(400 + n * 90, 0.08, 'triangle', 400 + n * 90, 0.12); }
 const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set('state', g); };
 function reset() {
   const waiting = FIXED_SEED ? null : restore(saved.get('state', null)), old = fresh ? null : waiting, looking = state !== 'playing'; fresh = false;
   if (old) g = old; else if (!looking || !preview_ || preview_.over || preview_.who[0] !== side_ || preview_.level !== level_) { const others = [0, 1, 2, 3].filter(n => n !== side_); g = newBattle([side_, FIXED_SEED ? others[0] : others[Math.floor(random() * 3)]], level_); } else g = preview_;
-  plan = null; tries = []; gone.clear(); preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
+  plan = null; tried = 0; foreseen = null; gone.clear(); preview_ = looking && !old ? g : null; shop = false; wantUnit = null; wantPower = false; roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
   scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); paintRelics(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
-  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; put_('versus', [say('versus', { a: heroOf(0), b: heroOf(1) }), say('colon', { a: powerName(0), b: say(`says${g.who[0]}`) }), say('colon', { a: say(`k_${tale(0).unique}`), b: say(`n_${tale(0).unique}`) })].join('\n')); put_('level-says', say(['gentleSays', 'evenSays', 'fierceSays'][g.level])); showBest();
+  $('resume').hidden = !waiting; $('begin').hidden = !!waiting; put_('versus', [say('versus', { a: heroOf(0), b: heroOf(1) }), say('colon', { a: powerName(0), b: say(`says${g.who[0]}`) }), say('colon', { a: say(`k_${tale(0).unique}`), b: say(`n_${tale(0).unique}`) })].join('\n')); put_('level-says', say(['gentleSays', 'evenSays', 'fierceSays', 'legendarySays'][g.level])); showBest();
   [...$('legends').children].forEach((b, n) => { b.classList.toggle('on', n === g.who[0]); b.setAttribute('aria-pressed', n === g.who[0]); }); [...$('levels').children].forEach((b, n) => { b.classList.toggle('on', n === g.level); b.setAttribute('aria-pressed', n === g.level); });
 }
 function screenInput(key) {
@@ -1399,23 +1418,25 @@ function update(dt) {
   if (g.over) { closing += dt; if (closing > 0.5) finish(); return; }
   if (g.side) {
     thinkWait += dt; if (thinkWait < 0.12) return; thinkWait = 0;
-    if (g.level === 2 && !plan) {                                // one whole turn tried in each step, so the picture goes on
-      tries.push(foresee(roads, tries.length)); thinkWait = 0.1; if (tries.length < TRIES) return;
-      plan = tries.reduce((a, b) => b.worth > a.worth ? b : a).orders; log('info', 'thought', { worth: Math.round(Math.max(...tries.map(o => o.worth))), orders: plan.length }); tries = [];
+    if (g.level > 1 && !plan) {                                // one whole turn tried in each step, so the picture goes on
+      const next = foresee(roads, tried++, foreseen?.mind); if (!foreseen || next.worth > foreseen.worth) foreseen = next; thinkWait = g.level === 3 ? 0.115 : 0.1; if (tried < TRIES[g.level]) return;
+      plan = foreseen.orders; log('info', 'thought', { worth: Math.round(foreseen.worth), orders: plan.length }); tried = 0; foreseen = null;
     }
     if (plan) { const order = plan.shift(); act(order ? obey(order) : endTurn()); if (g.side === 0) plan = null; }
     else { const extra = spend(), order = extra ? null : nextOrder(roads); act(extra ?? (order ? carryOut(order) : endTurn())); }
     score = g.turn; before = null; keep(); dirty = true; return;
   }
   const h = HEX[cursor], go = (c, r) => { r = clamp(r, 0, ROWS - 1); pointAt(at(clamp(c, 0, r & 1 ? 11 : 12), r)); };
-  if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
+  const wares = Object.keys(PRICE), along = shop ? (wasPressed('right') ? 1 : 0) - (wasPressed('left') ? 1 : 0) : 0, buy = shop && wasPressed('action');
+  if (along) { shopAt = (shopAt + along + wares.length) % wares.length; offer(); } else if (buy) wantUnit = wares[shopAt];
+  else if (wasPressed('left')) go(h.c - 1, h.r); else if (wasPressed('right')) go(h.c + 1, h.r); else if (wasPressed('up')) go(h.c, h.r - 1); else if (wasPressed('down')) go(h.c, h.r + 1);
   if (pointer.distanceTo(lastPointer) > 0.002) {
     lastPointer.copy(pointer); const p = pickPlane(0.1);
     const near = p && HEX.find(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.87); if (near) pointAt(near.i);
   }
   if (dirty) mark();
   const key = ['one', 'two', 'three', 'four', 'five', 'six'].findIndex(k => wasPressed(k)); if (key >= 0) wantUnit = Object.keys(PRICE)[key];
-  if (wasPressed('recruit')) shop = !shop;
+  if (wasPressed('recruit')) { shop = !shop; if (shop) offer(); }
   if (wantUnit) { const pick = wantUnit; wantUnit = null; if (canRecruit(0, pick)) { act(recruit(0, pick)); before = null; choose(null); keep(); } else refuse(); return; }
   if (wasPressed('power') || wantPower) { wantPower = false; const events = g.boost ? null : usePower(0); if (events) { act(events); before = null; choose(null); keep(); } else refuse(); return; }
   if (wasPressed('next')) nextUnit();
@@ -1426,6 +1447,8 @@ function update(dt) {
   wantEnd = wantUndo = false;
 }
 
+// The unit in the recruit list that left, right and Space are at, read out.
+function offer() { const pick = Object.keys(PRICE)[shopAt]; sound(300, 0.025, 'triangle', 300, 0.05); tell(`${say(`k_${kindOf(0, pick)}`)}, ${say('price', { n: PRICE[pick] })}`); }
 // How the battle stands, read out when asked for.
 const standingNow = () => [say('turn', { n: g.turn }), `${gateName(0)} ${g.gates[0]}/${GATE_HP}`, `${gateName(1)} ${g.gates[1]}/${GATE_HP}`, ...['gold', 'favour', 'sites', 'omen', 'ready'].map(id => $(id).textContent), ...info()].filter(Boolean).join('. ');
 // Each hex in words, as the mirror for screen readers shows them.
@@ -1460,7 +1483,7 @@ function money(mine) {
   const sites = relics.size, most = Math.max(...g.hold), who = g.hold[0] >= g.hold[1] ? 0 : 1, wake = WAKES - g.turn;
   put_('gold', say('gold', { n: g.gold[0], more: 2 + owned(0) })); put_('favour', say('favour', { n: g.favour[0] })); put_('sites', say('sites', { n: owned(0), all: sites, them: owned(1) }));
   const omen = most ? say(who ? 'theyHold' : 'youHold', { n: HOLD - most }) : !g.woken && wake <= 2 ? (wake < 1 ? say('stirsNow') : say('stirs', { n: wake })) : ''; if (omen && omen !== $('omen').textContent) tell(omen); put_('omen', omen); $('omen').hidden = !omen;
-  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n]; if (!b.firstChild) b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${say(`k_${kindOf(0, pick)}`)}`; b.lastChild.textContent = say('price', { n: PRICE[pick] }); b.title = say(`n_${kindOf(0, pick)}`); b.disabled = !canRecruit(0, pick); });
+  $('shop').hidden = !shop || !mine; Object.keys(PRICE).forEach((pick, n) => { const b = $('shop').children[n]; if (!b.firstChild) b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = `${n + 1} ${say(`k_${kindOf(0, pick)}`)}`; b.lastChild.textContent = say('price', { n: PRICE[pick] }); b.title = say(`n_${kindOf(0, pick)}`); b.disabled = !canRecruit(0, pick); b.classList.toggle('at', n === shopAt); });
   const able = g.favour[0] >= FAVOUR && !g.boost; $('power').disabled = !mine || !able; $('power').classList.toggle('call', mine && able); put_('power-name', powerName(0)); $('power').title = say('costs', { what: say(`says${g.who[0]}`), n: FAVOUR }); $('recruit').disabled = !mine; $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
 }
 let begun = false;                         // whether the turn a battle opens with has been read out
@@ -1486,7 +1509,7 @@ function draw(dt) {
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035); if (!calm()) { motes.rotation.y = Math.sin(clock * 0.05) * 0.2; motes.position.y = Math.sin(clock * 0.4) * 0.3; }
   sparks.forEach((s, i) => { if (s.life <= 0) return; s.life -= dt; s.v.y -= 9 * dt; sparkAt[i * 3] += s.v.x * dt; sparkAt[i * 3 + 1] = s.life > 0 ? sparkAt[i * 3 + 1] + s.v.y * dt : -50; sparkAt[i * 3 + 2] += s.v.z * dt; }); embers.geometry.attributes.position.needsUpdate = true;
   document.body.classList.toggle('playing', playing || state === 'paused');
-  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
+  const [head, line] = info(), text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${shopAt}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
   if (text !== lastInfo) { lastInfo = text; money(mine); $('info-head').textContent = head; $('info-line').textContent = line; $('undo').disabled = !mine || !before; $('end').disabled = !mine; $('end').classList.toggle('call', mine && !ready.length); put_('ready', mine ? (ready.length ? say('ready', { n: ready.length }) : say('allDone')) : ''); if (mine) mirror(say('map'), hexes(), cursor, i => { if (myTurn()) { cursor = i; dirty = true; mark(); press(i); } }); }
 }
 // =============================================================================

@@ -207,8 +207,9 @@ export function usePower(side) {
 
 // ---- The computer's turn -------------------------------------------------------------------------
 // What a side minds: danger ahead, being hit back, and whom it is after. The gentle computer sees no danger,
-// and starts with its poorest blow.
-export const PLAIN = { fear: 1, back: 0.7, prey: null }, CARELESS = { fear: 0, back: 0, prey: null };
+// and starts with its poorest blow. The rest is for the legendary one: how it values pushing on, keeping together
+// and relics, and a whim, a liking for some moves over others that changes from try to try.
+export const PLAIN = { fear: 1, back: 0.7, prey: null, push: 1, pack: 1, relic: 1, whim: 0, wild: 0 }, CARELESS = { ...PLAIN, fear: 0, back: 0 };
 const mindOf = side => side && !g.level ? CARELESS : PLAIN;
 // One unit's best plan: where to stand and whom to strike, weighing blows given, taken and risked.
 export function think(u, roads, mind = PLAIN) {
@@ -218,15 +219,15 @@ export function think(u, roads, mind = PLAIN) {
   let best = null;
   for (const i of stops(u)) {
     const land = TERRAIN[g.land[i]];
-    let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) + land.guard * 0.7;
-    place -= Math.max(0, pack - 2.5 - road[i]) * 0.9;            // don't outrun the others
+    let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) * mind.push + land.guard * 0.7;
+    place -= Math.max(0, pack - 2.5 - road[i]) * 0.9 * mind.pack;   // don't outrun the others
     if (raiders.length && u.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
-    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
+    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5 * mind.relic; if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
     if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - u.hp) * 0.9 + 0.4;
     const risk = foes.reduce((sum, o) => sum + (gap(i, o.at) <= KIND[o.kind].move + KIND[o.kind].range - 1 ? KIND[o.kind].hit : 0), 0);
     place -= risk * mind.fear * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - 0.5 * u.hp / me.hp);
     for (const foe of [null, ...targets(u, i)]) {
-      let score = place;
+      let score = place + mind.wild * liking(mind.whim, u.id, i, foe);
       if (foe) {
         const f = forecast(u, foe, i);
         if (foe.gate !== undefined) score += f.dealt * 1.5 + (f.left ? 0 : 100);
@@ -237,6 +238,12 @@ export function think(u, roads, mind = PLAIN) {
     }
   }
   return best;
+}
+// Between minus and plus a half, always the same for the same whim and move.
+export function liking(whim, id, i, foe) {
+  let h = Math.imul(whim ^ id * 7919 ^ i * 104729 ^ (foe ? (foe.id ?? 99) + 1 : 0) * 1299709, 2654435761);
+  h = Math.imul(h ^ h >>> 15, 2246822519);
+  return ((h ^ h >>> 13) >>> 0) / 4294967296 - 0.5;
 }
 // The next thing the side to play does, or null when it is finished.
 export function nextOrder(roads, mind = mindOf(g.side)) {
@@ -260,9 +267,20 @@ export function carryOut({ u, goal, foe }) {
 }
 
 // The fierce computer tries whole turns on a copy of the battle, each with other things in mind, looks at how
-// the other side would answer, and keeps the turn that leaves it best off.
-export const TRIES = 16, PREY = ['hero', 'archer', 'rider', 'ram', null];
-export const mindFor = k => k ? { fear: [0.5, 1, 1.6, 2.4][k % 4], back: [0.4, 0.7, 1, 1.3][k >> 2], prey: PREY[k % 5] } : PLAIN;
+// the other side would answer, and keeps the turn that leaves it best off. The legendary one goes on from there:
+// each further try is a change to the best so far.
+export const TRIES = { 2: 16, 3: 160 }, PREY = ['hero', 'archer', 'rider', 'ram', null];
+export const mindFor = k => k ? { ...PLAIN, fear: [0.5, 1, 1.6, 2.4][k % 4], back: [0.4, 0.7, 1, 1.3][k >> 2], prey: PREY[k % 5] } : PLAIN;
+// A mind a little unlike another. seed: a whole number above 0, whose luck is always the same.
+export function stray(mind, seed) {
+  let s = seed;
+  const luck = () => { s = s * 48271 % 2147483647; return s / 2147483647; }, near = v => v * Math.exp((luck() - 0.5) * 1.2);
+  luck();
+  return {
+    fear: near(mind.fear), back: near(mind.back), prey: Math.floor(luck() * 10) < 3 ? PREY[Math.floor(luck() * 5)] : mind.prey, push: near(mind.push), pack: near(mind.pack), relic: near(mind.relic),
+    whim: Math.floor(luck() * 10) < 6 || !mind.whim ? 1 + Math.floor(luck() * 1e9) : mind.whim, wild: luck() * 6,
+  };
+}
 // How a battle stands for a side.
 export function standing(side) {
   const other = 1 - side, sign = u => u.side === side ? 1 : u.side === other ? -1 : 0;
@@ -281,14 +299,15 @@ function playTurn(roads, mind) {
   }
   return orders;
 }
-export function foresee(roads, k) {
-  const battle = g, side = g.side;
+// k: which try this is. best: the mind behind the best turn so far.
+export function foresee(roads, k, best) {
+  const battle = g, side = g.side, mind = k < 16 ? mindFor(k) : stray(best, g.turn * 1000 + k);
   g = structuredClone(battle);
-  const orders = playTurn(roads, mindFor(k));
+  const orders = playTurn(roads, mind);
   playTurn(roads);
   const worth = standing(side);
   g = battle;
-  return { orders, worth };
+  return { orders, worth, mind };
 }
 export function obey(order) {
   if (order === 'spend') return spend();
