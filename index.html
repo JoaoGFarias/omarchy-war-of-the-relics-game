@@ -585,11 +585,12 @@ function fitPixels() {                       // a big window on a dense screen d
 const shadows = moving => { renderer.shadowMap.autoUpdate = false; if (moving) renderer.shadowMap.needsUpdate = true; };
 // A quiet score made as it plays: a drone, a plucked harp wandering a mode, a drum when things are tense.
 const score_ = { bus: null, next: 0, beat: 0, at: 4 };
-function pluck(t, freq, length, volume, type = 'triangle') { const o = _audio.createOscillator(), v = _audio.createGain(); o.type = type; o.frequency.value = freq; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(volume, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + length); o.connect(v).connect(score_.bus); o.start(t); o.stop(t + length); }
+function pluck(t, freq, length, volume, type = 'triangle') { const o = _audio.createOscillator(), v = _audio.createGain(); o.type = type; o.frequency.value = freq; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(volume, t + 0.012); if (type === 'sine') v.gain.linearRampToValueAtTime(0, t + length); else v.gain.exponentialRampToValueAtTime(0.0001, t + length); o.connect(v).connect(score_.bus); o.start(t); o.stop(t + length); }
 function music(root, mode, tense, on) {
   if (!_audio || _audio.state !== 'running') return;
   if (!score_.bus) { const bus = score_.bus = _audio.createGain(), echo = _audio.createDelay(1), back = _audio.createGain(); echo.delayTime.value = 0.42; back.gain.value = 0.34; bus.gain.value = 0; bus.connect(_audio.destination); bus.connect(echo); echo.connect(back).connect(echo); back.connect(_audio.destination); }
-  score_.bus.gain.setTargetAtTime(_muted || !on ? 0 : 0.5, _audio.currentTime, 0.25); if (_muted || !on) { score_.next = 0; return; }
+  const loud = _muted || !on ? 0 : 1; if (loud !== score_.loud) { score_.loud = loud; score_.bus.gain.cancelScheduledValues(0); score_.bus.gain.setTargetAtTime(loud, _audio.currentTime, 0.25); }   // only on a change: a fade restarted every frame never rises
+  if (!loud) { score_.next = 0; return; }
   const now = _audio.currentTime, pulse = tense ? 0.29 : 0.4; if (score_.next < now) score_.next = now + 0.05;
   while (score_.next < now + 0.15) {
     const t = score_.next, b = score_.beat++, note = k => root * 2 ** (Math.floor(k / mode.length) + mode[((k % mode.length) + mode.length) % mode.length] / 12), low = [0, 0, 3, 4][(b >> 4) % 4];
