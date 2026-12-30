@@ -726,7 +726,7 @@ const keep = () => { if (!FIXED_SEED) g.over ? saved.remove('state') : saved.set
 function reset() {
   const old = FIXED_SEED || fresh ? null : goodSave(saved.get('state', null)); fresh = false;
   g = old ?? newBattle(); roads = [field(g.land, GATES[1]), field(g.land, GATES[0])];
-  scenes = []; chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
+  scenes = []; lastPointer.copy(pointer); chosen = before = null; wantEnd = wantUndo = false; closing = 0; arrow.visible = false; drawLand(); syncViews(); cursor = g.units.find(u => !u.side)?.at ?? GATES[0]; score = g.turn; dirty = true;
   $('resume').hidden = !old; $('begin').hidden = !!old;
 }
 function screenInput(key) {
