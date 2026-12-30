@@ -2,11 +2,11 @@
 //   node scripts/build.mjs            write index.html
 //   node scripts/build.mjs --check    fail if index.html isn't what src/ makes
 //   node scripts/build.mjs --scratch  also write scratch.html, for browser tests: its own saves, and window.T
-// src/page.html is the page; each `// @include name.js` line in it becomes that file, without `export`.
+// src/page.html is the page; each `// @include name.js` line in it becomes that file, without `import` lines and `export`.
 import fs from 'node:fs';
 
 const root = new URL('../', import.meta.url), read = name => fs.readFileSync(new URL(name, root), 'utf8');
-const page = read('src/page.html').replace(/^\/\/ @include (\S+)\n/gm, (_, name) => read(`src/${name}`).replace(/^export /gm, ''));
+const page = read('src/page.html').replace(/^\/\/ @include (\S+)\n/gm, (_, name) => read(`src/${name}`).replace(/^import .*\n/gm, '').replace(/^export /gm, ''));
 
 new Function(/<script type="module">([\s\S]*)<\/script>/.exec(page)[1]);     // throws if the parts don't fit together, such as two using one name
 

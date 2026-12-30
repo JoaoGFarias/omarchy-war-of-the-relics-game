@@ -37,6 +37,9 @@ function materials() {
   G = {
     tile: flat(new THREE.ExtrudeGeometry(shape(six), { depth: 0.8, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1 })).translate(0, -0.86, 0),
     ring: flat(new THREE.RingGeometry(0.76, 0.93, 6, 1, Math.PI / 6)), fill: flat(new THREE.CircleGeometry(0.86, 6, Math.PI / 6)), halo: flat(new THREE.RingGeometry(0.58, 0.68, 32)), aim: flat(new THREE.RingGeometry(0.84, 1, 6, 1, Math.PI / 6)),
+    // Round is yours and angular is the enemy's, in the bases, the relics and the labels alike.
+    slab: new THREE.CylinderGeometry(0.66, 0.72, 0.12, 4), hoop: flat(new THREE.TorusGeometry(2.5, 0.3, 6, 28)), angles: flat(new THREE.TorusGeometry(2.9, 0.34, 4, 4)),
+    dot: flat(new THREE.CircleGeometry(0.17, 18)), claws: flat(new THREE.ShapeGeometry(Array.from({ length: 6 }, (_, k) => { const a = k / 6 * TAU, p = (turn, r) => [Math.sin(a + turn) * r, Math.cos(a + turn) * r]; return shape([p(-0.24, 0.86), p(0.24, 0.86), p(0, 0.42)]); }))),
     ripple: flat(new THREE.TorusGeometry(0.3, 0.018, 5, 18, 2)),
     cone: new THREE.ConeGeometry(1, 1, 7), ball: new THREE.IcosahedronGeometry(1, 1), smooth: new THREE.SphereGeometry(1, 16, 12), box: new THREE.BoxGeometry(1, 1, 1), rod: new THREE.CylinderGeometry(1, 1, 1, 10), disc: new THREE.CylinderGeometry(0.5, 0.56, 0.12, 28), stone: new THREE.DodecahedronGeometry(1, 0),
     robe: new THREE.LatheGeometry([[0, 0], [0.3, 0], [0.27, 0.12], [0.19, 0.42], [0.22, 0.56], [0.12, 0.66], [0, 0.68]].map(p => new THREE.Vector2(...p)), 14),
@@ -172,7 +175,7 @@ function tag(className, kind, color) { const el = document.createElement('div');
 function showHp(view) { view.tag.querySelector('b').textContent = view.hp; view.tag.querySelector('u').style.width = `${view.hp / view.max * 100}%`; }
 function addView(u) {
   const group = new THREE.Group(), body = fuse(figure(u)), h = HEX[u.at], face = u.side ? -0.75 : 0.75; group.position.set(h.x, heightAt(u.at), h.z); body.position.y = 0.12; body.rotation.y = face; body.scale.setScalar(FIGURE); if (u.side === 2) body.rotation.y = 0;
-  put(group, G.disc, M.cloth[u.side > 1 ? 4 : g.who[u.side]], 0, 0.06, 0); group.add(body); scene.add(group);
+  put(group, u.side ? G.slab : G.disc, M.cloth[u.side > 1 ? 4 : g.who[u.side]], 0, 0.06, 0); group.add(body); scene.add(group);
   const view = { group, body, side: u.side, hp: u.hp, max: KIND[u.kind].hp, tag: tag(u.side ? 'them' : 'us', u.kind, tale(u.side).color), jolt: 0, face };
   views.set(u.id, view); showHp(view);
 }
@@ -195,14 +198,15 @@ function build() {
   materials(); surroundings();
   const wash = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), bright = color => mix(color, DARK ? '#ffffff' : '#000000', 0.25);
   M.mark = { move: [wash(bright(PALETTE.accent), 0.3), wash(bright(PALETTE.accent), 0.75)], hit: [wash(PALETTE.red, 0.45), wash(bright(PALETTE.red), 1)], threat: [wash(PALETTE.red, 0.24), wash(PALETTE.red, 0.4)] };
-  for (const h of HEX) { const o = new THREE.Group(); o.visible = false; o.position.set(h.x, 0, h.z); scene.add(o); glowPool.push(o); put(o, G.fill, M.mark.move[0], 0, 0, 0, false); put(o, G.ring, M.mark.move[1], 0, 0.004, 0, false); }
+  for (const h of HEX) { const o = new THREE.Group(); o.visible = false; o.position.set(h.x, 0, h.z); scene.add(o); glowPool.push(o); put(o, G.fill, M.mark.move[0], 0, 0, 0, false); put(o, G.ring, M.mark.move[1], 0, 0.004, 0, false); put(o, G.dot, M.mark.move[1], 0, 0.008, 0, false); }
+  $('spots').replaceChildren(...HEX.map(h => { const e = document.createElement('span'); e.textContent = placeAt(h.i); return e; }));
   cursorMesh = put(scene, G.aim, new THREE.MeshBasicMaterial({ color: bright(PALETTE.yellow), transparent: true, depthTest: false }), 0, 0, 0, false); cursorMesh.renderOrder = 5;
   for (let i = 0; i < ARMY; i++) { const r = put(scene, G.halo, glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0, 0, false); r.visible = false; readyRings.push(r); }
   const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.BufferAttribute(sparkAt, 3)); e.setAttribute('color', new THREE.BufferAttribute(sparkTint, 3)); embers = new THREE.Points(e, new THREE.PointsMaterial({ size: 0.13, vertexColors: true })); embers.frustumCulled = false; scene.add(embers);
   arrow = new THREE.Group(); chunk(arrow, G.rod, M.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2; chunk(arrow, G.cone, M.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2; arrow.visible = false; scene.add(arrow);
   bolt = new THREE.Group(); const flash = new THREE.MeshBasicMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.5) }); for (let k = 0; k < 7; k++) { const b = chunk(bolt, G.box, flash, (k % 2 ? 0.22 : -0.22), 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12); b.rotation.z = k % 2 ? 0.38 : -0.38; } bolt.visible = false; scene.add(bolt);
-  buildGlow(); $('recruit').onclick = () => { shop = !shop; }; $('power').onclick = () => { wantPower = true; };
-  $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { wantUnit = pick; }; return b; }));
+  buildGlow(); $('recruit').onclick = () => { openShop(!shop); }; $('power').onclick = () => { wantPower = true; };
+  $('shop').replaceChildren(...Object.keys(PRICE).map((pick, n) => { const b = document.createElement('button'); b.onclick = () => { shopAt = n; wantUnit = pick; }; b.onfocus = () => { shopAt = n; }; return b; }));
   $('legends').replaceChildren(...TALES.map((t, n) => { const b = document.createElement('button'); b.textContent = `${n + 1} ${say(`t${n}`)}`; b.onclick = () => chooseSide(n); return b; }));
   $('levels').replaceChildren(...['gentle', 'even', 'fierce', 'legendary'].map(l => say(l)).map((name, n) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => chooseLevel(n); return b; }));
   $('end').onclick = () => { wantEnd = true; }; $('undo').onclick = () => { wantUndo = true; };
@@ -211,4 +215,5 @@ function resized() {
   camera.clearViewOffset(); fitCamera(23.2, 14.6, { tilt: 0.86, target: [0, 0, 0.1], margin: 0.92 });
   camera.setViewOffset(innerWidth, innerHeight, 0, Math.min(46, innerHeight * 0.06), innerWidth, innerHeight);   // the panel sits below the map
   fitPixels(); shadows(true);
+  [...$('spots').children].forEach((e, i) => { const p = new THREE.Vector3(HEX[i].x, 0, HEX[i].z - 0.62).project(camera); e.style.left = `${((p.x + 1) / 2 * innerWidth).toFixed(1)}px`; e.style.top = `${((1 - p.y) / 2 * innerHeight).toFixed(1)}px`; });
 }
