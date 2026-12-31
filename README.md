@@ -6,6 +6,8 @@ A companion to [Four Legends Pinball](https://github.com/JoaoGFarias/omarchy-fou
 
 ![The first turn, with Beowulf's army on the left and Sigurd's on the right](screenshot.png)
 
+The [story](docs/STORY.md) and the [walkthrough](docs/WALKTHROUGH.md) give everything away. [TECHNICAL.md](docs/TECHNICAL.md) says how it is built.
+
 ## Install
 
 ```bash

@@ -1,0 +1,53 @@
+# How it is built
+
+`npm run build` puts the parts named in `src/page.html` together into one `index.html`, without `import` lines and the word `export`. The page loads three.js from the folder above. All names share one scope, and the build fails if two parts use the same one.
+
+## The parts
+
+| File | What it does |
+| --- | --- |
+| `src/rules.js` | The hex map, units, moving, fighting, turns, Fafnir, recruits, powers and the computer player |
+| `src/look.js` | The map without seeing it: hex names, and what matters from the last turn |
+| `src/scene.js` | The map and the units in 3D |
+| `src/play.js` | Input, the computer's turn, acting out events, the panels, saving |
+| `src/words.js` | All texts of this game |
+| `src/page.html` | The page and its styles |
+
+`rules.js` and `look.js` draw nothing and are tested.
+
+## The shared frame
+
+`src/shared/` holds what the Game Vibes games by this author have in common.
+
+| File | What it does |
+| --- | --- |
+| `kit.js` | What can be tested without a page: picking the language, joining sentences, colour contrast, the log book, lowering sharpness on a slow computer, lines for a screen reader, the gamepad |
+| `binds.js` | Changing keys and gamepad buttons |
+| `base.js` | The 3D renderer and camera, theme colours, saves, language, keys, gamepad, pointer and sound |
+| `aid.js` | Options, the controls screen, screen readers, and what happens when something breaks |
+| `effects.js` | Glow, music and slow motion |
+| `loop.js` | Screens, rounds and the loop: keys, then the game's steps, then the picture |
+| `log.js`, `words.js` | The log, and the texts every game shares |
+
+## State and saves
+
+The battle is one plain object, `g` in `rules.js`. `use(battle)` chooses the one the rules work on. Actions change `g` and return events for the drawing to act out. The computer at Fierce and Legendary plays turns on a copy of `g`, one try per step so the picture goes on.
+
+Saves are in the browser's storage under `omarchy-game:war-of-the-relics:`. `state` is the whole battle, removed when it ends. `legend` and `level` keep the choices, `fastest` the best win per level (`best` is an older single value). The shared frame keeps language, comfort, sound, keys and a log.
+
+## Adding content
+
+A unit is an entry in `KIND`, with `k_` and `n_` texts in six languages and a shape in `scene.js`. A legend is an entry in `TALES`, with its power in `usePower` and its `t`, `hero`, `gate`, `power` and `says` texts.
+
+## Tests
+
+- `npm test`: checks that `index.html` is up to date, then unit tests. Some battles are compared with recordings; `npm run record` makes new ones.
+- `npm run coverage`: 100% of lines, branches and functions of `rules.js`, `look.js` and two shared files.
+- `npm run mutation`: fails if a change to them goes unnoticed. Needs Node 24 or newer.
+- `npm run browser`: plays in a headless browser. Needs `playwright-cli`.
+
+## Known limits
+
+- The translations were made by an AI and no native speaker has checked them.
+- Screen reader support has been checked only by automated tests.
+- The player is always the side that moves first.
