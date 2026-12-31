@@ -33,8 +33,8 @@ const chunk = (parent, geometry, material, x, y, z, sx, sy = sx, sz = sx) => {
 const TOP = { plain: 0, forest: 0, hill: 0.32, peak: 0.1, water: -0.3, shrine: 0.06, gate: 0.12 };
 const heightAt = i => TOP[g.land[i]];
 let relics = new Map();
-let G;
-let M;
+let shapes;
+let surfaces;
 let landGroup;
 let waves = [];
 let flags = [];
@@ -47,7 +47,7 @@ let dragonBeast;
 let arrow;
 let bolt;
 function materials() {
-  M = {
+  surfaces = {
     plain: matte(dusky(PALETTE.green, 0.34)),
     forest: matte(dusky(PALETTE.green, 0.25)),
     hill: matte(dusky(mix(PALETTE.yellow, PALETTE.green, 0.45), 0.38)),
@@ -98,7 +98,7 @@ function materials() {
   };
   const flat = geometry => geometry.rotateX(-Math.PI / 2);
   const six = Array.from({ length: 6 }, (_, k) => [Math.sin((k / 6) * TAU) * 0.89, Math.cos((k / 6) * TAU) * 0.89]);
-  G = {
+  shapes = {
     tile: flat(
       new THREE.ExtrudeGeometry(shape(six), { depth: 0.8, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 1 }),
     ).translate(0, -0.86, 0),
@@ -194,23 +194,23 @@ function materials() {
 }
 
 function pine(parent, x, z, s, material) {
-  chunk(parent, G.rod, M.bark, x, 0.12 * s, z, 0.05 * s, 0.24 * s, 0.05 * s);
+  chunk(parent, shapes.rod, surfaces.bark, x, 0.12 * s, z, 0.05 * s, 0.24 * s, 0.05 * s);
   for (const [y, w] of [
     [0.35, 0.3],
     [0.58, 0.23],
     [0.8, 0.15],
   ])
-    chunk(parent, G.cone, material, x, y * s, z, w * s, 0.36 * s, w * s);
+    chunk(parent, shapes.cone, material, x, y * s, z, w * s, 0.36 * s, w * s);
 }
 
 function oak(parent, x, z, s, material) {
-  chunk(parent, G.rod, M.bark, x, 0.2 * s, z, 0.05 * s, 0.4 * s, 0.05 * s);
-  chunk(parent, G.ball, material, x, 0.56 * s, z, 0.29 * s, 0.31 * s, 0.29 * s);
+  chunk(parent, shapes.rod, surfaces.bark, x, 0.2 * s, z, 0.05 * s, 0.4 * s, 0.05 * s);
+  chunk(parent, shapes.ball, material, x, 0.56 * s, z, 0.29 * s, 0.31 * s, 0.29 * s);
 }
 
 function banner(parent, side, x, y, z, s = 1) {
-  chunk(parent, G.rod, M.wood, x, y + 0.35 * s, z, 0.02, 0.8 * s, 0.02);
-  flags.push(chunk(parent, G.box, M.cloth[side], x + 0.17 * s, y + 0.6 * s, z, 0.32 * s, 0.22 * s, 0.02));
+  chunk(parent, shapes.rod, surfaces.wood, x, y + 0.35 * s, z, 0.02, 0.8 * s, 0.02);
+  flags.push(chunk(parent, shapes.box, surfaces.cloth[side], x + 0.17 * s, y + 0.6 * s, z, 0.32 * s, 0.22 * s, 0.02));
 }
 
 function drawLand() {
@@ -220,51 +220,51 @@ function drawLand() {
   waves = [];
   flags = [];
   relics = new Map();
-  for (const h of HEX) {
-    const kind = g.land[h.i];
+  for (const hex of HEX) {
+    const kind = g.land[hex.i];
     const tile = new THREE.Group();
-    tile.position.set(h.x, TOP[kind], h.z);
+    tile.position.set(hex.x, TOP[kind], hex.z);
     landGroup.add(tile);
-    put(tile, G.tile, M[kind], 0, 0, 0, false);
-    const west = h.x < 0 || (h.x === 0 && h.z < 0);
-    const n = k => chance(h.i * 7 + k);
+    put(tile, shapes.tile, surfaces[kind], 0, 0, 0, false);
+    const west = hex.x < 0 || (hex.x === 0 && hex.z < 0);
+    const n = k => chance(hex.i * 7 + k);
     if (kind === 'forest')
       for (let k = 0; k < 5; k++) {
         const a = (k / 5) * TAU + n(1);
         const d = 0.55 + n(k + 2) * 0.12;
-        (west ? pine : oak)(tile, Math.cos(a) * d, Math.sin(a) * d, 0.75 + n(k + 8) * 0.45, M.leaf[west ? 1 : 0]);
+        (west ? pine : oak)(tile, Math.cos(a) * d, Math.sin(a) * d, 0.75 + n(k + 8) * 0.45, surfaces.leaf[west ? 1 : 0]);
       }
     if (kind === 'hill')
       for (let k = 0; k < 3; k++) {
         const a = n(k) * TAU;
-        chunk(tile, G.stone, M.rock, Math.cos(a) * 0.62, 0.03, Math.sin(a) * 0.62, 0.1 + n(k + 4) * 0.09);
+        chunk(tile, shapes.stone, surfaces.rock, Math.cos(a) * 0.62, 0.03, Math.sin(a) * 0.62, 0.1 + n(k + 4) * 0.09);
       }
     if (kind === 'peak') {
-      chunk(tile, G.cone, M.rock, 0, 0.75, 0, 0.75, 1.6, 0.7).rotation.y = n(1) * 6;
-      chunk(tile, G.cone, M.snow, 0, 1.3, 0, 0.3, 0.6, 0.28).rotation.y = n(1) * 6;
-      chunk(tile, G.cone, M.rock, 0.42, 0.35, 0.3, 0.38, 0.8, 0.36);
-      chunk(tile, G.cone, M.rock, -0.42, 0.3, 0.28, 0.34, 0.7, 0.3);
+      chunk(tile, shapes.cone, surfaces.rock, 0, 0.75, 0, 0.75, 1.6, 0.7).rotation.y = n(1) * 6;
+      chunk(tile, shapes.cone, surfaces.snow, 0, 1.3, 0, 0.3, 0.6, 0.28).rotation.y = n(1) * 6;
+      chunk(tile, shapes.cone, surfaces.rock, 0.42, 0.35, 0.3, 0.38, 0.8, 0.36);
+      chunk(tile, shapes.cone, surfaces.rock, -0.42, 0.3, 0.28, 0.34, 0.7, 0.3);
     }
     if (kind === 'water')
       for (let k = 0; k < 3; k++) {
-        const r = put(tile, G.ripple, M.ripple, n(k) * 0.8 - 0.4, 0.02, n(k + 3) * 0.8 - 0.4, false);
+        const r = put(tile, shapes.ripple, surfaces.ripple, n(k) * 0.8 - 0.4, 0.02, n(k + 3) * 0.8 - 0.4, false);
         r.rotation.y = n(k + 6) * 0.8 + 0.6;
         waves.push(r);
       }
     if (kind === 'shrine') {
-      const r = chunk(tile, G.stone, M.relic, 0, 1.5, 0, 0.17, 0.26, 0.17);
-      r.castShadow = false;
-      relics.set(h.i, r);
+      const relic = chunk(tile, shapes.stone, surfaces.relic, 0, 1.5, 0, 0.17, 0.26, 0.17);
+      relic.castShadow = false;
+      relics.set(hex.i, relic);
     }
     if (kind === 'shrine')
       for (let k = 0; k < 6; k++) {
         const a = ((k + 0.5) / 6) * TAU;
-        chunk(tile, G.box, M.stone, Math.sin(a) * 0.72, 0.3, Math.cos(a) * 0.72, 0.2, 0.55 + n(k) * 0.25, 0.12).rotation.y = a;
+        chunk(tile, shapes.box, surfaces.stone, Math.sin(a) * 0.72, 0.3, Math.cos(a) * 0.72, 0.2, 0.55 + n(k) * 0.25, 0.12).rotation.y = a;
       }
     if (kind === 'plain' && n(5) < 0.4)
-      for (let k = 0; k < 3; k++) chunk(tile, G.cone, M.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
+      for (let k = 0; k < 3; k++) chunk(tile, shapes.cone, surfaces.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
     if (kind === 'gate') {
-      const side = h.x < 0 ? 0 : 1;
+      const side = hex.x < 0 ? 0 : 1;
       [longhall, castle, temple, longhall][g.who[side]](tile, g.who[side]);
     }
   }
@@ -273,24 +273,25 @@ function drawLand() {
 
 function temple(tile, t) {
   // Olympus: a columned temple
-  for (let k = 0; k < 3; k++) chunk(tile, G.box, M.marble, 0, 0.05 + k * 0.09, 0, 1.35 - k * 0.12, 0.09, 1.35 - k * 0.12);
-  chunk(tile, G.box, M.lamp, 0, 0.55, 0, 0.45, 0.6, 0.6);
-  for (const x of [-0.45, -0.15, 0.15, 0.45]) for (const z of [-0.45, 0.45]) chunk(tile, G.rod, M.marble, x, 0.6, z, 0.06, 0.72, 0.06);
-  chunk(tile, G.box, M.marble, 0, 1, 0, 1.15, 0.1, 1.15);
-  const roof = put(tile, G.turf, M.cloth[t], 0, 1.04, -0.6);
+  for (let k = 0; k < 3; k++) chunk(tile, shapes.box, surfaces.marble, 0, 0.05 + k * 0.09, 0, 1.35 - k * 0.12, 0.09, 1.35 - k * 0.12);
+  chunk(tile, shapes.box, surfaces.lamp, 0, 0.55, 0, 0.45, 0.6, 0.6);
+  for (const x of [-0.45, -0.15, 0.15, 0.45])
+    for (const z of [-0.45, 0.45]) chunk(tile, shapes.rod, surfaces.marble, x, 0.6, z, 0.06, 0.72, 0.06);
+  chunk(tile, shapes.box, surfaces.marble, 0, 1, 0, 1.15, 0.1, 1.15);
+  const roof = put(tile, shapes.turf, surfaces.cloth[t], 0, 1.04, -0.6);
   roof.scale.set(0.95, 0.55, 0.92);
   banner(tile, t, 0, 1.35, 0, 0.8);
 }
 
 function longhall(tile, t) {
   // Midgard under turf, Heorot under thatch, behind a stake wall
-  chunk(tile, G.box, M.wood, 0, 0.25, 0, 0.95, 0.5, 1.15);
-  put(tile, G.turf, t ? M.thatch : M.leaf[0], 0, 0.45, -0.65);
-  for (const s of [-1, 1]) chunk(tile, G.box, M.wood, s * 0.13, 1.2, 0.66, 0.07, 0.45, 0.07).rotation.z = -s * 0.6;
-  chunk(tile, G.box, M.lamp, 0, 0.2, 0.58, 0.24, 0.38, 0.03);
+  chunk(tile, shapes.box, surfaces.wood, 0, 0.25, 0, 0.95, 0.5, 1.15);
+  put(tile, shapes.turf, t ? surfaces.thatch : surfaces.leaf[0], 0, 0.45, -0.65);
+  for (const s of [-1, 1]) chunk(tile, shapes.box, surfaces.wood, s * 0.13, 1.2, 0.66, 0.07, 0.45, 0.07).rotation.z = -s * 0.6;
+  chunk(tile, shapes.box, surfaces.lamp, 0, 0.2, 0.58, 0.24, 0.38, 0.03);
   for (let k = 0; k < 14; k++) {
     const a = (k / 14) * TAU;
-    if (Math.sin(a) < 0.85) chunk(tile, G.rod, M.wood, Math.cos(a) * 0.82, 0.2, Math.sin(a) * 0.82, 0.045, 0.5, 0.045);
+    if (Math.sin(a) < 0.85) chunk(tile, shapes.rod, surfaces.wood, Math.cos(a) * 0.82, 0.2, Math.sin(a) * 0.82, 0.045, 0.5, 0.045);
   }
   banner(tile, t, -0.55, 0.9, -0.4, 1.2);
 }
@@ -298,37 +299,37 @@ function longhall(tile, t) {
 function castle(tile) {
   // Camelot: towers with blue roofs
   const tower = (x, z, r, h) => {
-    chunk(tile, G.rod, M.stone, x, h / 2, z, r, h, r);
-    chunk(tile, G.rod, M.stone, x, h, z, r * 1.2, 0.09, r * 1.2);
-    chunk(tile, G.cone, M.cloth[1], x, h + r * 1.3, z, r * 1.25, r * 2.5, r * 1.25);
+    chunk(tile, shapes.rod, surfaces.stone, x, h / 2, z, r, h, r);
+    chunk(tile, shapes.rod, surfaces.stone, x, h, z, r * 1.2, 0.09, r * 1.2);
+    chunk(tile, shapes.cone, surfaces.cloth[1], x, h + r * 1.3, z, r * 1.25, r * 2.5, r * 1.25);
   };
   for (const x of [-0.56, 0.56]) for (const z of [-0.45, 0.45]) tower(x, z, 0.17, 0.75);
   tower(0, -0.12, 0.27, 1.3);
   for (const s of [-1, 1]) {
-    chunk(tile, G.box, M.stone, 0, 0.27, s * 0.45, 1, 0.54, 0.12);
-    chunk(tile, G.box, M.stone, s * 0.56, 0.27, 0, 0.12, 0.54, 0.8);
+    chunk(tile, shapes.box, surfaces.stone, 0, 0.27, s * 0.45, 1, 0.54, 0.12);
+    chunk(tile, shapes.box, surfaces.stone, s * 0.56, 0.27, 0, 0.12, 0.54, 0.8);
   }
-  chunk(tile, G.box, M.wood, 0, 0.2, 0.52, 0.28, 0.4, 0.04);
-  chunk(tile, G.box, M.lamp, 0, 0.95, 0.15, 0.08, 0.16, 0.04);
+  chunk(tile, shapes.box, surfaces.wood, 0, 0.2, 0.52, 0.28, 0.4, 0.04);
+  chunk(tile, shapes.box, surfaces.lamp, 0, 0.95, 0.15, 0.08, 0.16, 0.04);
   banner(tile, 1, 0, 1.85, -0.12, 0.8);
 }
 
 // Beyond the map: more land running into the mist, mountains, and Fafnir asleep on his gold.
 function surroundings() {
   const spots = [];
-  const o = new THREE.Object3D();
+  const dummy = new THREE.Object3D();
   const rim = new THREE.Group();
   scene.add(rim);
   for (let r = -9; r < 19; r++)
     for (let c = -12; c < 25; c++)
       if (r < 0 || r >= ROWS || c < 0 || c >= (r & 1 ? 12 : 13)) spots.push([Math.sqrt(3) * (c + (r & 1) / 2 - 6), 1.5 * (r - 4)]);
-  const ground = new THREE.InstancedMesh(G.tile, matte('#ffffff'), spots.length);
+  const ground = new THREE.InstancedMesh(shapes.tile, matte('#ffffff'), spots.length);
   const near = dusky(PALETTE.green, 0.13);
   const wild = dusky(PALETTE.muted, 0.32);
   spots.forEach(([x, z], i) => {
-    o.position.set(x, -0.5 - chance(i) * 0.25, z);
-    o.updateMatrix();
-    ground.setMatrixAt(i, o.matrix);
+    dummy.position.set(x, -0.5 - chance(i) * 0.25, z);
+    dummy.updateMatrix();
+    ground.setMatrixAt(i, dummy.matrix);
     ground.setColorAt(i, near.clone().lerp(wild, chance(i + 40)));
   });
   ground.receiveShadow = true;
@@ -349,17 +350,17 @@ function surroundings() {
     const x = (i - 6) * 4.4;
     const z = -15 - chance(i) * 4;
     const s = 3 + chance(i + 5) * 2.6;
-    chunk(rim, G.cone, slope, x, s * 0.5 - 0.7, z, s * 0.9, s * 1.5, s * 0.8).rotation.y = i;
-    chunk(rim, G.cone, cap, x, s * 0.98 - 0.7, z, s * 0.32, s * 0.55, s * 0.29).rotation.y = i;
+    chunk(rim, shapes.cone, slope, x, s * 0.5 - 0.7, z, s * 0.9, s * 1.5, s * 0.8).rotation.y = i;
+    chunk(rim, shapes.cone, cap, x, s * 0.98 - 0.7, z, s * 0.32, s * 0.55, s * 0.29).rotation.y = i;
   }
-  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 9), M.gold, 160);
+  const coins = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 9), surfaces.gold, 160);
   for (let i = 0; i < 160; i++) {
     const t = chance(i) * TAU;
     const d = Math.sqrt(chance(i + 30)) * 2.3;
-    o.position.set(-1 + Math.cos(t) * d, -0.35 + (1 - d / 2.3) * 0.5, -9.7 + Math.sin(t) * d * 0.7);
-    o.rotation.set(chance(i + 60) - 0.5, 0, chance(i + 80) - 0.5);
-    o.updateMatrix();
-    coins.setMatrixAt(i, o.matrix);
+    dummy.position.set(-1 + Math.cos(t) * d, -0.35 + (1 - d / 2.3) * 0.5, -9.7 + Math.sin(t) * d * 0.7);
+    dummy.rotation.set(chance(i + 60) - 0.5, 0, chance(i + 80) - 0.5);
+    dummy.updateMatrix();
+    coins.setMatrixAt(i, dummy.matrix);
   }
   scene.add(coins);
   dragonBeast = dragon(scene, -1, 0.1, -9.8, 0.42, dusky(PALETTE.red, 0.6));
@@ -386,7 +387,7 @@ function dragon(parent, x, y, z, size, color) {
   const hide = matte(color);
   const spine = matte(mix(color, '#000000', 0.5));
   const thorn = new THREE.ConeGeometry(0.22, 0.8, 4);
-  const N = 60;
+  const segments = 60;
   const point = new THREE.Vector3();
   const path = new THREE.CatmullRomCurve3(
     [
@@ -401,22 +402,22 @@ function dragon(parent, x, y, z, size, color) {
       [0.2, 1.5, 2.6],
     ].map(p => new THREE.Vector3(...p)),
   );
-  for (let i = 0; i < N; i++) {
-    const t = i / (N - 1);
+  for (let i = 0; i < segments; i++) {
+    const t = i / (segments - 1);
     const w = t < 0.62 ? lerp(0.12, 1, t / 0.62) : lerp(1, 0.6, (t - 0.62) / 0.38);
     path.getPointAt(t, point);
-    chunk(beast, G.ball, hide, point.x, point.y, point.z, w);
+    chunk(beast, shapes.ball, hide, point.x, point.y, point.z, w);
     if (i % 3 === 0 && i > 8) chunk(beast, thorn, spine, point.x, point.y + w * 1.08, point.z, 0.5 + w * 0.6);
   }
   const head = new THREE.Group();
   head.position.copy(point);
   head.scale.setScalar(1.35);
   beast.add(head);
-  chunk(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85);
-  chunk(head, G.rod, hide, 0, -0.1, 0.9, 0.42, 1.2, 0.36).rotation.x = Math.PI / 2;
+  chunk(head, shapes.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85);
+  chunk(head, shapes.rod, hide, 0, -0.1, 0.9, 0.42, 1.2, 0.36).rotation.x = Math.PI / 2;
   for (const s of [-1, 1]) {
-    chunk(head, G.box, M.dark, s * 0.42, 0.3, 0.5, 0.3, 0.06, 0.1);
-    chunk(head, G.cone, spine, s * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
+    chunk(head, shapes.box, surfaces.dark, s * 0.42, 0.3, 0.5, 0.3, 0.06, 0.1);
+    chunk(head, shapes.cone, spine, s * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
   }
   return beast;
 }
@@ -444,153 +445,153 @@ function wyrm(body) {
     const k = i / 49;
     const w = k < 0.6 ? lerp(0.05, 0.3, k / 0.6) : lerp(0.3, 0.17, (k - 0.6) / 0.4);
     path.getPointAt(k, point);
-    chunk(body, G.ball, hide, point.x, point.y, point.z, w);
-    if (i % 3 === 0 && i > 6) chunk(body, G.cone, spine, point.x, point.y + w, point.z - 0.05, 0.06, 0.24, 0.06);
+    chunk(body, shapes.ball, hide, point.x, point.y, point.z, w);
+    if (i % 3 === 0 && i > 6) chunk(body, shapes.cone, spine, point.x, point.y + w, point.z - 0.05, 0.06, 0.24, 0.06);
   }
   const head = new THREE.Group();
   head.position.copy(point);
   head.scale.setScalar(0.46);
   body.add(head);
-  chunk(head, G.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85);
-  chunk(head, G.rod, hide, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
+  chunk(head, shapes.ball, hide, 0, 0, 0, 0.72, 0.55, 0.85);
+  chunk(head, shapes.rod, hide, 0, -0.1, 0.85, 0.42, 1.1, 0.34).rotation.x = Math.PI / 2;
   for (const e of [-1, 1]) {
-    chunk(head, G.smooth, M.lamp, e * 0.42, 0.32, 0.5, 0.18);
-    chunk(head, G.cone, spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
-    const w = put(body, G.wing, M.sail, e * 0.2, 0.75, -0.2);
+    chunk(head, shapes.smooth, surfaces.lamp, e * 0.42, 0.32, 0.5, 0.18);
+    chunk(head, shapes.cone, spine, e * 0.42, 0.55, -0.7, 0.15, 1.2, 0.15).rotation.x = -1;
+    const w = put(body, shapes.wing, surfaces.sail, e * 0.2, 0.75, -0.2);
     w.scale.set(e * 0.3, 0.36, 0.3);
     w.rotation.y = e * 0.35;
   }
 }
 
 // Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps.
-function figure(u) {
+function figure(unit) {
   const body = new THREE.Group();
-  if (u.kind === 'fafnir') {
+  if (unit.kind === 'fafnir') {
     wyrm(body);
     return body;
   }
-  const side = g.who[u.side];
-  const cloth = M.cloth[side];
-  const trim = M.trim[side];
-  const wings = (p, y, k) => {
+  const side = g.who[unit.side];
+  const cloth = surfaces.cloth[side];
+  const trim = surfaces.trim[side];
+  const wings = (person, y, k) => {
     for (const e of [-1, 1]) {
-      const w = put(p, G.feather, M.down, e * 0.1, y, -0.12);
+      const w = put(person, shapes.feather, surfaces.down, e * 0.1, y, -0.12);
       w.scale.set(e * k, k, k);
       w.rotation.y = e * 0.5;
     }
   };
   const man = (x, y, z, k = 1) => {
-    const p = new THREE.Group();
-    p.position.set(x, y, z);
-    p.scale.setScalar(k);
-    body.add(p);
-    put(p, G.robe, cloth);
-    chunk(p, G.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
-    chunk(p, G.smooth, M.skin, 0, 0.8, 0, 0.145);
-    put(p, G.helm, M.steel, 0, 0.82, 0);
-    if (side === 1) chunk(p, G.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
+    const person = new THREE.Group();
+    person.position.set(x, y, z);
+    person.scale.setScalar(k);
+    body.add(person);
+    put(person, shapes.robe, cloth);
+    chunk(person, shapes.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
+    chunk(person, shapes.smooth, surfaces.skin, 0, 0.8, 0, 0.145);
+    put(person, shapes.helm, surfaces.steel, 0, 0.82, 0);
+    if (side === 1) chunk(person, shapes.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
     if (side === 2) {
-      chunk(p, G.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
-      chunk(p, G.box, M.gold, 0, 0.86, 0.15, 0.24, 0.05, 0.05);
+      chunk(person, shapes.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
+      chunk(person, shapes.box, surfaces.gold, 0, 0.86, 0.15, 0.24, 0.05, 0.05);
     }
     if (side === 3) {
-      chunk(p, G.rod, M.horse, 0, 0.84, 0, 0.185, 0.07, 0.185);
-      chunk(p, G.cone, M.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
+      chunk(person, shapes.rod, surfaces.horse, 0, 0.84, 0, 0.185, 0.07, 0.185);
+      chunk(person, shapes.cone, surfaces.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
     }
-    if (!side) for (const e of [-1, 1]) chunk(p, G.cone, M.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
-    return p;
+    if (!side) for (const e of [-1, 1]) chunk(person, shapes.cone, surfaces.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
+    return person;
   };
-  const shield = (p, x, y, z, k = 1) => {
-    if (side === 1) return chunk(p, G.kite, trim, x, y, z, k);
-    chunk(p, G.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2;
-    chunk(p, G.smooth, M.gold, x, y, z + 0.04, 0.06 * k);
+  const shield = (person, x, y, z, k = 1) => {
+    if (side === 1) return chunk(person, shapes.kite, trim, x, y, z, k);
+    chunk(person, shapes.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2;
+    chunk(person, shapes.smooth, surfaces.gold, x, y, z + 0.04, 0.06 * k);
   };
-  const sword = (p, x, y, z, k = 1) => {
+  const sword = (person, x, y, z, k = 1) => {
     const w = new THREE.Group();
     w.position.set(x, y, z);
     w.rotation.z = -0.35;
-    p.add(w);
-    chunk(w, G.box, M.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025);
-    chunk(w, G.box, M.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05);
-    chunk(w, G.rod, M.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k);
+    person.add(w);
+    chunk(w, shapes.box, surfaces.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025);
+    chunk(w, shapes.box, surfaces.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05);
+    chunk(w, shapes.rod, surfaces.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k);
   };
-  const spear = (p, x, y, z, long = 1.25) => {
-    chunk(p, G.rod, M.wood, x, y + long / 2, z, 0.022, long, 0.022);
-    chunk(p, G.cone, M.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03);
+  const spear = (person, x, y, z, long = 1.25) => {
+    chunk(person, shapes.rod, surfaces.wood, x, y + long / 2, z, 0.022, long, 0.022);
+    chunk(person, shapes.cone, surfaces.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03);
   };
-  if (u.kind === 'hero') {
-    const p = man(0, 0, 0, 1.22);
-    put(p, G.cape, M.gold, 0, 0.34, -0.03);
-    sword(p, 0.3, 0.42, 0.08, 1.35);
-    shield(p, -0.24, 0.42, 0.17);
-    chunk(p, G.rod, M.gold, 0, 0.87, 0, 0.175, 0.05, 0.175);
+  if (unit.kind === 'hero') {
+    const person = man(0, 0, 0, 1.22);
+    put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.03);
+    sword(person, 0.3, 0.42, 0.08, 1.35);
+    shield(person, -0.24, 0.42, 0.17);
+    chunk(person, shapes.rod, surfaces.gold, 0, 0.87, 0, 0.175, 0.05, 0.175);
   }
-  if (u.kind === 'warrior') {
-    const p = man(0, 0, 0);
-    shield(p, -0.2, 0.4, 0.2, 1.1);
-    if (side % 3) sword(p, 0.3, 0.4, 0.05, 1.1);
+  if (unit.kind === 'warrior') {
+    const person = man(0, 0, 0);
+    shield(person, -0.2, 0.4, 0.2, 1.1);
+    if (side % 3) sword(person, 0.3, 0.4, 0.05, 1.1);
     else {
-      chunk(p, G.rod, M.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025);
-      chunk(p, G.box, M.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03);
+      chunk(person, shapes.rod, surfaces.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025);
+      chunk(person, shapes.box, surfaces.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03);
     }
   }
-  if (u.kind === 'spear') {
-    const p = man(0, 0, 0);
-    spear(p, 0.3, 0.05, 0.05);
-    shield(p, -0.1, 0.38, 0.24, 1.35);
+  if (unit.kind === 'spear') {
+    const person = man(0, 0, 0);
+    spear(person, 0.3, 0.05, 0.05);
+    shield(person, -0.1, 0.38, 0.24, 1.35);
   }
-  if (u.kind === 'archer') {
-    const p = man(0, 0, 0, 0.94);
-    put(p, G.bow, M.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55;
-    chunk(p, G.rod, M.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008);
-    chunk(p, G.rod, M.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3;
+  if (unit.kind === 'archer') {
+    const person = man(0, 0, 0, 0.94);
+    put(person, shapes.bow, surfaces.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55;
+    chunk(person, shapes.rod, surfaces.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008);
+    chunk(person, shapes.rod, surfaces.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3;
   }
-  if (u.kind === 'valkyrie') {
-    const p = man(0, 0.06, 0);
-    wings(p, 0.45, 1.15);
-    spear(p, 0.3, 0.05, 0.05);
-    shield(p, -0.22, 0.42, 0.18);
+  if (unit.kind === 'valkyrie') {
+    const person = man(0, 0.06, 0);
+    wings(person, 0.45, 1.15);
+    spear(person, 0.3, 0.05, 0.05);
+    shield(person, -0.22, 0.42, 0.18);
   }
-  if (u.kind === 'knight') {
-    const p = man(0, 0, 0, 1.08);
-    put(p, G.cape, trim, 0, 0.34, -0.03);
-    shield(p, -0.16, 0.42, 0.24, 1.6);
-    sword(p, 0.32, 0.42, 0.06, 1.25);
+  if (unit.kind === 'knight') {
+    const person = man(0, 0, 0, 1.08);
+    put(person, shapes.cape, trim, 0, 0.34, -0.03);
+    shield(person, -0.16, 0.42, 0.24, 1.6);
+    sword(person, 0.32, 0.42, 0.06, 1.25);
   }
-  if (u.kind === 'crew') {
-    const hull = chunk(body, G.smooth, M.wood, 0, 0.16, 0, 0.32, 0.2, 0.62);
+  if (unit.kind === 'crew') {
+    const hull = chunk(body, shapes.smooth, surfaces.wood, 0, 0.16, 0, 0.32, 0.2, 0.62);
     hull.castShadow = true;
     for (const e of [-1, 1]) {
-      chunk(body, G.cone, M.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35;
+      chunk(body, shapes.cone, surfaces.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35;
       for (const z of [-0.25, 0.05, 0.35])
-        chunk(body, G.rod, z ? cloth : M.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2;
+        chunk(body, shapes.rod, z ? cloth : surfaces.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2;
     }
-    const p = man(0, 0.22, -0.05, 0.85);
-    spear(p, 0.3, 0.05, 0.05);
-    shield(p, -0.22, 0.42, 0.18);
+    const person = man(0, 0.22, -0.05, 0.85);
+    spear(person, 0.3, 0.05, 0.05);
+    shield(person, -0.22, 0.42, 0.18);
   }
-  if (u.kind === 'rider' || u.kind === 'pegasus') {
-    if (u.kind === 'pegasus') wings(body, 0.5, 1.5);
-    const coat = u.kind === 'pegasus' || side === 1 ? M.grey : M.horse;
-    chunk(body, G.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4);
-    chunk(body, G.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6;
-    chunk(body, G.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
-    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) chunk(body, G.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
-    chunk(body, G.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36);
-    chunk(body, G.cone, M.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
-    const p = man(0, 0.48, -0.05, 0.72);
-    spear(p, 0.3, -0.05, 0.1, 1.2);
-    shield(p, -0.24, 0.4, 0.15);
+  if (unit.kind === 'rider' || unit.kind === 'pegasus') {
+    if (unit.kind === 'pegasus') wings(body, 0.5, 1.5);
+    const coat = unit.kind === 'pegasus' || side === 1 ? surfaces.grey : surfaces.horse;
+    chunk(body, shapes.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4);
+    chunk(body, shapes.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6;
+    chunk(body, shapes.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
+    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) chunk(body, shapes.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
+    chunk(body, shapes.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36);
+    chunk(body, shapes.cone, surfaces.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
+    const person = man(0, 0.48, -0.05, 0.72);
+    spear(person, 0.3, -0.05, 0.1, 1.2);
+    shield(person, -0.24, 0.4, 0.15);
   }
-  if (u.kind === 'ram') {
-    put(body, G.tent, cloth, 0, 0.52, -0.42);
+  if (unit.kind === 'ram') {
+    put(body, shapes.tent, cloth, 0, 0.52, -0.42);
     for (const x of [-0.29, 0.29])
       for (const z of [-0.3, 0.26]) {
-        chunk(body, G.rod, M.wood, x, 0.36, z, 0.03, 0.4, 0.03);
-        chunk(body, G.rod, M.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2;
+        chunk(body, shapes.rod, surfaces.wood, x, 0.36, z, 0.03, 0.4, 0.03);
+        chunk(body, shapes.rod, surfaces.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2;
       }
-    chunk(body, G.rod, M.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2;
-    chunk(body, G.cone, M.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
+    chunk(body, shapes.rod, surfaces.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2;
+    chunk(body, shapes.cone, surfaces.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
   }
   return body;
 }
@@ -627,38 +628,38 @@ function showHp(view) {
   view.tag.querySelector('u').style.width = `${(view.hp / view.max) * 100}%`;
 }
 
-function addView(u) {
+function addView(unit) {
   const group = new THREE.Group();
-  const body = fuse(figure(u));
-  const h = HEX[u.at];
-  const face = u.side ? -0.75 : 0.75;
-  group.position.set(h.x, heightAt(u.at), h.z);
+  const body = fuse(figure(unit));
+  const hex = HEX[unit.at];
+  const face = unit.side ? -0.75 : 0.75;
+  group.position.set(hex.x, heightAt(unit.at), hex.z);
   body.position.y = 0.12;
   body.rotation.y = face;
   body.scale.setScalar(FIGURE);
-  if (u.side === 2) body.rotation.y = 0;
-  put(group, u.side ? G.slab : G.disc, M.cloth[u.side > 1 ? 4 : g.who[u.side]], 0, 0.06, 0);
+  if (unit.side === 2) body.rotation.y = 0;
+  put(group, unit.side ? shapes.slab : shapes.disc, surfaces.cloth[unit.side > 1 ? 4 : g.who[unit.side]], 0, 0.06, 0);
   group.add(body);
   scene.add(group);
   const view = {
     group,
     body,
-    side: u.side,
-    hp: u.hp,
-    max: KIND[u.kind].hp,
-    tag: tag(u.side ? 'them' : 'us', u.kind, tale(u.side).color),
+    side: unit.side,
+    hp: unit.hp,
+    max: KIND[unit.kind].hp,
+    tag: tag(unit.side ? 'them' : 'us', unit.kind, tale(unit.side).color),
     jolt: 0,
     face,
   };
-  views.set(u.id, view);
+  views.set(unit.id, view);
   showHp(view);
 }
 
 function dropView(id) {
-  const v = views.get(id);
-  if (!v) return;
-  scrap(v.group);
-  v.tag.remove();
+  const view = views.get(id);
+  if (!view) return;
+  scrap(view.group);
+  view.tag.remove();
   views.delete(id);
 }
 
@@ -709,20 +710,20 @@ function build() {
   surroundings();
   const wash = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
   const bright = color => mix(color, DARK ? '#ffffff' : '#000000', 0.25);
-  M.mark = {
+  surfaces.mark = {
     move: [wash(bright(PALETTE.accent), 0.3), wash(bright(PALETTE.accent), 0.75)],
     hit: [wash(PALETTE.red, 0.45), wash(bright(PALETTE.red), 1)],
     threat: [wash(PALETTE.red, 0.24), wash(PALETTE.red, 0.4)],
   };
-  for (const h of HEX) {
+  for (const hex of HEX) {
     const o = new THREE.Group();
     o.visible = false;
-    o.position.set(h.x, 0, h.z);
+    o.position.set(hex.x, 0, hex.z);
     scene.add(o);
     glowPool.push(o);
-    put(o, G.fill, M.mark.move[0], 0, 0, 0, false);
-    put(o, G.ring, M.mark.move[1], 0, 0.004, 0, false);
-    put(o, G.dot, M.mark.move[1], 0, 0.008, 0, false);
+    put(o, shapes.fill, surfaces.mark.move[0], 0, 0, 0, false);
+    put(o, shapes.ring, surfaces.mark.move[1], 0, 0.004, 0, false);
+    put(o, shapes.dot, surfaces.mark.move[1], 0, 0.008, 0, false);
   }
   $('spots').replaceChildren(
     ...HEX.map(h => {
@@ -733,7 +734,7 @@ function build() {
   );
   cursorMesh = put(
     scene,
-    G.aim,
+    shapes.aim,
     new THREE.MeshBasicMaterial({ color: bright(PALETTE.yellow), transparent: true, depthTest: false }),
     0,
     0,
@@ -742,7 +743,7 @@ function build() {
   );
   cursorMesh.renderOrder = 5;
   for (let i = 0; i < ARMY; i++) {
-    const r = put(scene, G.halo, glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0, 0, false);
+    const r = put(scene, shapes.halo, glowing(mix(PALETTE.foreground, DARK ? '#ffffff' : '#000000', 0.6)), 0, 0, 0, false);
     r.visible = false;
     readyRings.push(r);
   }
@@ -753,14 +754,14 @@ function build() {
   embers.frustumCulled = false;
   scene.add(embers);
   arrow = new THREE.Group();
-  chunk(arrow, G.rod, M.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2;
-  chunk(arrow, G.cone, M.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2;
+  chunk(arrow, shapes.rod, surfaces.wood, 0, 0, 0, 0.025, 0.6, 0.025).rotation.x = Math.PI / 2;
+  chunk(arrow, shapes.cone, surfaces.steel, 0, 0, 0.36, 0.06, 0.18, 0.06).rotation.x = Math.PI / 2;
   arrow.visible = false;
   scene.add(arrow);
   bolt = new THREE.Group();
   const flash = new THREE.MeshBasicMaterial({ color: mix(PALETTE.yellow, '#ffffff', 0.5) });
   for (let k = 0; k < 7; k++) {
-    const b = chunk(bolt, G.box, flash, k % 2 ? 0.22 : -0.22, 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12);
+    const b = chunk(bolt, shapes.box, flash, k % 2 ? 0.22 : -0.22, 0.6 + k * 1.1, 0, 0.12, 1.25, 0.12);
     b.rotation.z = k % 2 ? 0.38 : -0.38;
   }
   bolt.visible = false;

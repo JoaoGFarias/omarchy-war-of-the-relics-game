@@ -1,12 +1,12 @@
 // ---- Names ---------------------------------------------------------------------------------------
 const heroOf = side => (side === 2 ? say('k_fafnir') : say(`hero${g.who[side]}`));
-const nameOf = u => (u.kind === 'hero' ? heroOf(u.side) : say(`k_${u.kind}`));
+const nameOf = unit => (unit.kind === 'hero' ? heroOf(unit.side) : say(`k_${unit.kind}`));
 const gateName = side => say('gateOf', { where: say(`gate${g.who[side]}`) });
 const powerName = side => say(`power${g.who[side]}`);
 // With their hex, for those who listen: "Archer F4".
-const named = u => `${nameOf(u)} ${placeAt(u.at)}`;
+const named = unit => `${nameOf(unit)} ${placeAt(unit.at)}`;
 const sided = (side, what) => say(side ? 'foe' : 'mine', { what });
-const withHp = u => say('health', { who: named(u), n: u.hp, all: KIND[u.kind].hp });
+const withHp = unit => say('health', { who: named(unit), n: unit.hp, all: KIND[unit.kind].hp });
 const gateHp = side => say('health', { who: `${gateName(side)} ${placeAt(GATES[side])}`, n: g.gates[side], all: GATE_HP });
 
 // ---- Acting out what happened --------------------------------------------------------------------
@@ -31,25 +31,25 @@ function pop(i, text) {
   setTimeout(() => el.remove(), 1100);
 }
 
-function struck(e) {
-  const view = e.gate !== undefined ? gateViews[e.gate] : views.get(e.foe);
-  const p = spot(e.to);
+function struck(event) {
+  const view = event.gate !== undefined ? gateViews[event.gate] : views.get(event.foe);
+  const p = spot(event.to);
   if (!view) return;
-  view.hp = e.left;
+  view.hp = event.left;
   view.jolt = 1;
   showHp(view);
-  pop(e.to, `-${e.dealt}`);
-  const heavy = e.dealt > 5 || e.gate !== undefined;
-  burst(p.x, p.y + 0.6, p.z, e.gate !== undefined ? PALETTE.foreground : PALETTE.red, heavy ? 26 : 14, heavy ? 4 : 3);
+  pop(event.to, `-${event.dealt}`);
+  const heavy = event.dealt > 5 || event.gate !== undefined;
+  burst(p.x, p.y + 0.6, p.z, event.gate !== undefined ? PALETTE.foreground : PALETTE.red, heavy ? 26 : 14, heavy ? 4 : 3);
   shake = heavy ? 0.22 : 0.08;
-  if (!e.left && e.dealt > 4) slow = 0.28;
+  if (!event.left && event.dealt > 4) slow = 0.28;
   noise(heavy ? 0.3 : 0.14, heavy ? 0.35 : 0.22, heavy ? 500 : 1500);
-  if (!e.far) sound(620, 0.09, 'triangle', 240, 0.1);
+  if (!event.far) sound(620, 0.09, 'triangle', 240, 0.1);
 }
 
-function fly(from, e) {
+function fly(from, event) {
   const a = from.clone();
-  const b = spot(e.to);
+  const b = spot(event.to);
   a.y += 0.8;
   b.y += 0.6;
   const high = 0.5 + a.distanceTo(b) * 0.16;
@@ -65,7 +65,7 @@ function fly(from, e) {
     },
     end() {
       arrow.visible = false;
-      struck(e);
+      struck(event);
     },
   });
   step(0.22);
@@ -73,116 +73,116 @@ function fly(from, e) {
 
 function act(events) {
   const news = report(events);
-  for (const e of events) {
-    if (e.type === 'move') {
-      for (let n = 1; n < e.path.length; n++) {
-        const a = spot(e.path[n - 1]);
-        const b = spot(e.path[n]);
+  for (const event of events) {
+    if (event.type === 'move') {
+      for (let n = 1; n < event.path.length; n++) {
+        const a = spot(event.path[n - 1]);
+        const b = spot(event.path[n]);
         step(0.15, {
           start() {
-            turnTo(views.get(e.id), a, b);
+            turnTo(views.get(event.id), a, b);
             noise(0.05, 0.07, 700);
           },
           run(k) {
-            const p = views.get(e.id).group.position;
+            const p = views.get(event.id).group.position;
             p.lerpVectors(a, b, k);
             p.y += Math.sin(k * Math.PI) * 0.16;
           },
         });
       }
-    } else if (e.type === 'strike') {
-      const to = spot(e.to);
-      const from = spot(unitSpot(e, events));
+    } else if (event.type === 'strike') {
+      const to = spot(event.to);
+      const from = spot(unitSpot(event, events));
       step(0.01, {
         start() {
-          turnTo(views.get(e.id), from, to);
-          const foe = views.get(e.foe);
-          if (foe && !e.reply) turnTo(foe, to, from);
+          turnTo(views.get(event.id), from, to);
+          const foe = views.get(event.foe);
+          if (foe && !event.reply) turnTo(foe, to, from);
         },
       });
-      if (e.far) fly(from, e);
+      if (event.far) fly(from, event);
       else {
         step(0.12, {
           run(k) {
-            views.get(e.id).group.position.lerpVectors(from, to, k * k * 0.45);
+            views.get(event.id).group.position.lerpVectors(from, to, k * k * 0.45);
           },
           end() {
-            struck(e);
+            struck(event);
           },
         });
         step(0.24, {
           run(k) {
-            views.get(e.id).group.position.lerpVectors(from, to, (1 - k) * 0.45);
+            views.get(event.id).group.position.lerpVectors(from, to, (1 - k) * 0.45);
           },
         });
       }
-    } else if (e.type === 'arrow') {
+    } else if (event.type === 'arrow') {
       step(0.35);
-      fly(spot(GATES[e.side]).setY(0.9), e);
-    } else if (e.type === 'fall')
+      fly(spot(GATES[event.side]).setY(0.9), event);
+    } else if (event.type === 'fall')
       step(0.4, {
         start() {
-          views.get(e.id).tag.style.opacity = 0;
+          views.get(event.id).tag.style.opacity = 0;
           sound(240, 0.4, 'sawtooth', 60, 0.09);
         },
         run(k) {
-          const v = views.get(e.id);
-          v.body.rotation.x = -k * 1.5;
-          v.group.scale.setScalar(1 - k * k * 0.9);
+          const view = views.get(event.id);
+          view.body.rotation.x = -k * 1.5;
+          view.group.scale.setScalar(1 - k * k * 0.9);
         },
         end() {
-          const v = views.get(e.id);
-          const p = v.group.position;
-          burst(p.x, p.y + 0.3, p.z, tale(v.side).color, 24, 2.6);
-          dropView(e.id);
-          if (v.side === 2) {
+          const view = views.get(event.id);
+          const p = view.group.position;
+          burst(p.x, p.y + 0.3, p.z, tale(view.side).color, 24, 2.6);
+          dropView(event.id);
+          if (view.side === 2) {
             slow = 0.8;
             shake = 0.7;
           }
         },
       });
-    else if (e.type === 'claim')
+    else if (event.type === 'claim')
       step(0.35, {
         start() {
-          const r = relics.get(e.at);
-          const p = spot(e.at);
-          paintRelics(e.at, e.side);
-          r.userData.pop = 1;
-          burst(p.x, p.y + 1.3, p.z, tale(e.side).color, 26, 2.6);
+          const relic = relics.get(event.at);
+          const p = spot(event.at);
+          paintRelics(event.at, event.side);
+          relic.userData.pop = 1;
+          burst(p.x, p.y + 1.3, p.z, tale(event.side).color, 26, 2.6);
           [523, 659, 880].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.13), i * 80));
         },
       });
-    else if (e.type === 'join')
+    else if (event.type === 'join')
       step(0.3, {
         start() {
-          const u = g.units.find(o => o.id === e.id);
-          if (u && !views.has(u.id)) addView(u);
-          const v = views.get(e.id);
-          if (v) burst(v.group.position.x, 0.4, v.group.position.z, tale(v.side).color, 18, 2.2);
+          const unit = g.units.find(o => o.id === event.id);
+          if (unit && !views.has(unit.id)) addView(unit);
+          const view = views.get(event.id);
+          if (view) burst(view.group.position.x, 0.4, view.group.position.z, tale(view.side).color, 18, 2.2);
           sound(330, 0.2, 'triangle', 495, 0.14);
         },
         run(k) {
-          const v = views.get(e.id);
-          if (v) v.group.scale.setScalar(0.3 + 0.7 * k);
+          const view = views.get(event.id);
+          if (view) view.group.scale.setScalar(0.3 + 0.7 * k);
         },
       });
-    else if (e.type === 'power')
+    else if (event.type === 'power')
       step(1.1, {
         start() {
-          herald(powerName(e.side), e.side);
+          herald(powerName(event.side), event.side);
           shake = 0.25;
           for (const v of views.values())
-            if (v.side === e.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(e.side).color, 9, 2.4);
+            if (v.side === event.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(event.side).color, 9, 2.4);
           [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05));
         },
       });
-    else if (e.type === 'bolt')
+    else if (event.type === 'bolt')
       step(0.35, {
         start() {
-          const p = spot(e.to);
+          const p = spot(event.to);
           bolt.position.set(p.x, 0, p.z);
           bolt.visible = true;
-          struck({ ...e, far: true });
+          struck({ ...event, far: true });
           noise(0.9, 0.5, 900);
           shake = 0.5;
         },
@@ -193,22 +193,22 @@ function act(events) {
           bolt.visible = false;
         },
       });
-    else if (e.type === 'wake') {
-      const u = g.units.find(o => o.id === e.id);
+    else if (event.type === 'wake') {
+      const unit = g.units.find(o => o.id === event.id);
       const a = new THREE.Vector3(-1, 0.1, -9.8);
-      const b = spot(u.at);
+      const b = spot(unit.at);
       step(1.5, {
         start() {
           herald(say('wakes'), 2);
           dragonBeast.visible = false;
-          addView(u);
+          addView(unit);
           shake = 0.8;
           noise(1.6, 0.5, 300);
           sound(70, 1.4, 'sawtooth', 130, 0.16);
           burst(-1, 0, -9.6, PALETTE.yellow, 70, 5);
         },
         run(k) {
-          const p = views.get(e.id).group.position;
+          const p = views.get(event.id).group.position;
           p.lerpVectors(a, b, k * k * (3 - 2 * k));
           p.y += Math.sin(k * Math.PI) * 2.6;
         },
@@ -217,24 +217,24 @@ function act(events) {
           noise(0.4, 0.4, 400);
         },
       });
-    } else if (e.type === 'heal')
-      step(e.quick ? 0.08 : 0.3, {
+    } else if (event.type === 'heal')
+      step(event.quick ? 0.08 : 0.3, {
         start() {
-          const v = views.get(e.id);
-          const p = v.group.position;
-          v.hp = e.hp;
-          showHp(v);
-          if (e.saved) pop(g.units.find(u => u.id === e.id)?.at ?? cursor, say('saved'));
+          const view = views.get(event.id);
+          const p = view.group.position;
+          view.hp = event.hp;
+          showHp(view);
+          if (event.saved) pop(g.units.find(u => u.id === event.id)?.at ?? cursor, say('saved'));
           burst(p.x, p.y + 0.5, p.z, PALETTE.green, 14, 1.8);
           sound(660, 0.25, 'sine', 990, 0.12);
         },
       });
-    else if (e.type === 'turn')
+    else if (event.type === 'turn')
       step(0.75, {
         start() {
-          herald(e.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: e.turn }), e.side);
-          if (!e.side) tell(news);
-          if (e.side) sound(196, 0.4, 'triangle', 165, 0.14);
+          herald(event.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: event.turn }), event.side);
+          if (!event.side) tell(news);
+          if (event.side) sound(196, 0.4, 'triangle', 165, 0.14);
           else {
             sound(392, 0.18, 'triangle', 392, 0.14);
             sound(587, 0.4, 'triangle', 587, 0.1);
@@ -253,11 +253,11 @@ const several = (key, names) =>
     ? say(key, { list: listed([...names.slice(0, MOST), names.length > MOST && say('more', { n: names.length - MOST })], LANG) })
     : '';
 function report(events) {
-  for (const u of g.units) gone.set(u.id, { kind: u.kind, side: u.side });
-  for (const e of events)
-    if (e.type === 'fall') {
+  for (const unit of g.units) gone.set(unit.id, { kind: unit.kind, side: unit.side });
+  for (const event of events)
+    if (event.type === 'fall') {
       g.lost ??= [0, 0];
-      const side = gone.get(e.id)?.side;
+      const side = gone.get(event.id)?.side;
       if (side < 2) g.lost[side]++;
     }
   if (g.side || foeTurn.length) {
@@ -279,17 +279,19 @@ function report(events) {
     );
   }
   const who = id => {
-    const u = g.units.find(o => o.id === id);
+    const unit = g.units.find(o => o.id === id);
     const was = gone.get(id);
-    return u ? sided(u.side, named(u)) : was ? sided(was.side, nameOf(was)) : '';
+    return unit ? sided(unit.side, named(unit)) : was ? sided(was.side, nameOf(was)) : '';
   };
   const lines = [];
-  for (const e of events) {
-    if (e.type === 'fall') lines.push(say('falls', { who: who(e.id) }));
-    else if (['strike', 'arrow', 'bolt'].includes(e.type) && e.left)
-      lines.push(say('struck', { who: e.gate !== undefined ? gateName(e.gate) : who(e.foe), n: e.dealt, left: e.left }));
-    else if (e.type === 'claim') lines.push(say('claims', { who: heroOf(e.side) }));
-    else if (e.type === 'join') lines.push(say('joins', { who: who(e.id) }));
+  for (const event of events) {
+    if (event.type === 'fall') lines.push(say('falls', { who: who(event.id) }));
+    else if (['strike', 'arrow', 'bolt'].includes(event.type) && event.left)
+      lines.push(
+        say('struck', { who: event.gate !== undefined ? gateName(event.gate) : who(event.foe), n: event.dealt, left: event.left }),
+      );
+    else if (event.type === 'claim') lines.push(say('claims', { who: heroOf(event.side) }));
+    else if (event.type === 'join') lines.push(say('joins', { who: who(event.id) }));
   }
   const healed = events
     .filter(e => e.type === 'heal')
@@ -362,23 +364,28 @@ let level_ = clamp(saved.get('level', 1) | 0, 0, 3);
 let preview_ = null;
 const relicPaint = new Map();
 function paintRelics(only, side) {
-  for (const [i, r] of relics) {
-    const s = i === only ? side : only === undefined ? g.own[i] : null;
-    if (s === null) continue;
-    if (s === undefined) {
-      r.material = M.relic;
-      r.clear();
+  for (const [i, relic] of relics) {
+    const owner = i === only ? side : only === undefined ? g.own[i] : null;
+    if (owner === null) continue;
+    if (owner === undefined) {
+      relic.material = surfaces.relic;
+      relic.clear();
       continue;
     }
-    const t = g.who[s];
-    if (!relicPaint.has(t))
+    const legend = g.who[owner];
+    if (!relicPaint.has(legend))
       relicPaint.set(
-        t,
-        new THREE.MeshStandardMaterial({ color: TALES[t].color, emissive: TALES[t].color, emissiveIntensity: 0.9, roughness: 0.2 }),
+        legend,
+        new THREE.MeshStandardMaterial({
+          color: TALES[legend].color,
+          emissive: TALES[legend].color,
+          emissiveIntensity: 0.9,
+          roughness: 0.2,
+        }),
       );
-    r.material = relicPaint.get(t);
-    r.clear();
-    put(r, s ? G.angles : G.hoop, r.material, 0, 0, 0, false);
+    relic.material = relicPaint.get(legend);
+    relic.clear();
+    put(relic, owner ? shapes.angles : shapes.hoop, relic.material, 0, 0, 0, false);
   }
 }
 
@@ -504,17 +511,17 @@ function finish() {
   }
 }
 
-function choose(u) {
-  chosen = u;
+function choose(unit) {
+  chosen = unit;
   dirty = true;
-  if (!u) return;
+  if (!unit) return;
   sound(520, 0.06, 'triangle', 640, 0.1);
-  urge(sentences([withHp(u), several('inReach', inReach([u]).map(named)) || say('noneInReach')], LANG));
+  urge(sentences([withHp(unit), several('inReach', inReach([unit]).map(named)) || say('noneInReach')], LANG));
 }
 
 const foeAt = i => {
-  const u = unitAt(i);
-  return u ? (u.side ? u : null) : i === GATES[1] ? { gate: 1, at: i } : null;
+  const unit = unitAt(i);
+  return unit ? (unit.side ? unit : null) : i === GATES[1] ? { gate: 1, at: i } : null;
 };
 
 function mark() {
@@ -527,10 +534,10 @@ function mark() {
     for (const i of spots) for (const t of targets(chosen, i)) marks.set(t.at, 'hit');
     return;
   }
-  const u = unitAt(cursor);
-  if (!u?.side) return;
-  for (const i of stops({ ...u, moved: false, done: false }))
-    for (const h of HEX) if (gap(i, h.i) <= KIND[u.kind].range && TERRAIN[g.land[h.i]].cost < 9) marks.set(h.i, 'threat');
+  const unit = unitAt(cursor);
+  if (!unit?.side) return;
+  for (const i of stops({ ...unit, moved: false, done: false }))
+    for (const hex of HEX) if (gap(i, hex.i) <= KIND[unit.kind].range && TERRAIN[g.land[hex.i]].cost < 9) marks.set(hex.i, 'threat');
 }
 
 const refuse = why => {
@@ -539,7 +546,7 @@ const refuse = why => {
 };
 
 function press(i) {
-  const u = unitAt(i);
+  const unit = unitAt(i);
   const foe = foeAt(i);
   if (chosen && foe) {
     const stand = standFor(chosen, foe);
@@ -560,9 +567,9 @@ function press(i) {
     if (!targets(chosen, i).length) choose(null);
     return;
   }
-  if (u && !u.side && u !== chosen && canAct(u)) return choose(u);
+  if (unit && !unit.side && unit !== chosen && canAct(unit)) return choose(unit);
   if (chosen) return choose(null);
-  if (u && !u.side) refuse(say('hasActed', { who: nameOf(u) }));
+  if (unit && !unit.side) refuse(say('hasActed', { who: nameOf(unit) }));
 }
 
 function nextUnit() {
@@ -666,7 +673,7 @@ function update(dt) {
     dirty = true;
     return;
   }
-  const h = HEX[cursor];
+  const hex = HEX[cursor];
   const go = (c, r) => {
     r = clamp(r, 0, ROWS - 1);
     goTo(at(clamp(c, 0, r & 1 ? 11 : 12), r));
@@ -683,10 +690,10 @@ function update(dt) {
       openShop(false);
       return;
     }
-  } else if (wasPressed('left')) go(h.c - 1, h.r);
-  else if (wasPressed('right')) go(h.c + 1, h.r);
-  else if (wasPressed('up')) go(h.c, h.r - 1);
-  else if (wasPressed('down')) go(h.c, h.r + 1);
+  } else if (wasPressed('left')) go(hex.c - 1, hex.r);
+  else if (wasPressed('right')) go(hex.c + 1, hex.r);
+  else if (wasPressed('up')) go(hex.c, hex.r - 1);
+  else if (wasPressed('down')) go(hex.c, hex.r + 1);
   if (pointer.distanceTo(lastPointer) > 0.002) {
     lastPointer.copy(pointer);
     const p = pickPlane(0.1);
@@ -782,14 +789,14 @@ const standingNow = () =>
 // Each hex in words, as the mirror for screen readers shows them. One that can be hit says what the blow would do.
 let names = false; // whether the hexes show their names, with L
 function hexSays(i) {
-  const u = unitAt(i);
+  const unit = unitAt(i);
   const side = GATES.indexOf(i);
   const kind = marks.get(i);
   const land = say(`l_${g.land[i]}`);
   return listed(
     [
-      u ? sided(u.side, withHp(u)) : side >= 0 ? sided(side, gateHp(side)) : `${land} ${placeAt(i)}`,
-      u && land,
+      unit ? sided(unit.side, withHp(unit)) : side >= 0 ? sided(side, gateHp(side)) : `${land} ${placeAt(i)}`,
+      unit && land,
       g.land[i] === 'shrine' && holder(i),
       kind === 'move' && say('canGo'),
       ...(kind === 'hit' ? [say('canHit'), ...info(i).flat()] : []),
@@ -849,7 +856,7 @@ function placeTag(view, base) {
 
 // What the panel says of a hex, or of the blow the chosen unit would strike there: a heading, and the rest in parts.
 function info(i = cursor) {
-  const u = unitAt(i);
+  const unit = unitAt(i);
   const foe = foeAt(i);
   const land = TERRAIN[g.land[i]];
   if (chosen && foe && !g.side && !scenes.length) {
@@ -857,20 +864,27 @@ function info(i = cursor) {
     const gate = foe.gate !== undefined;
     const who = gate ? say('l_gate') : nameOf(foe);
     if (stand < 0) return [say('cantReach', { who: nameOf(chosen) }), [say('closer')]];
-    const f = forecast(chosen, foe, stand);
+    const fight = forecast(chosen, foe, stand);
     return [
-      say(f.left ? 'hitLeft' : gate ? 'hitBreaks' : 'hitFells', { who, n: f.dealt, left: f.left }),
-      [f.back ? say('hitBack', { n: f.back }) : say('noBack'), f.helpers && say('helpers', { n: f.helpers })].filter(Boolean),
+      say(fight.left ? 'hitLeft' : gate ? 'hitBreaks' : 'hitFells', { who, n: fight.dealt, left: fight.left }),
+      [fight.back ? say('hitBack', { n: fight.back }) : say('noBack'), fight.helpers && say('helpers', { n: fight.helpers })].filter(
+        Boolean,
+      ),
     ];
   }
   const cover = land.guard ? say('cover', { n: land.guard }) : '';
   const name = say(`l_${g.land[i]}`);
-  if (u) {
-    const k = KIND[u.kind];
+  if (unit) {
+    const k = KIND[unit.kind];
     return [
-      `${nameOf(u)}  ${u.hp}/${k.hp}`,
+      `${nameOf(unit)}  ${unit.hp}/${k.hp}`,
       [
-        say('stats', { hit: k.hit, guard: k.guard, move: k.move, note: say(u.kind === 'hero' && u.side ? 'n_foeHero' : `n_${u.kind}`) }),
+        say('stats', {
+          hit: k.hit,
+          guard: k.guard,
+          move: k.move,
+          note: say(unit.kind === 'hero' && unit.side ? 'n_foeHero' : `n_${unit.kind}`),
+        }),
         cover && `${name} ${cover}`,
       ].filter(Boolean),
     ];
@@ -945,11 +959,11 @@ function draw(dt) {
     o.visible = mine && !!kind;
     if (o.visible) {
       o.position.y = heightAt(i) + 0.03;
-      [o.children[0].material, o.children[1].material] = M.mark[kind];
+      [o.children[0].material, o.children[1].material] = surfaces.mark[kind];
       const sign = o.children[2];
       sign.visible = kind !== 'threat';
-      sign.geometry = kind === 'hit' ? G.claws : G.dot;
-      sign.material = M.mark[kind][1];
+      sign.geometry = kind === 'hit' ? shapes.claws : shapes.dot;
+      sign.material = surfaces.mark[kind][1];
     }
   });
   $('spots').hidden = !names || !playing;
@@ -958,11 +972,11 @@ function draw(dt) {
   cursorMesh.scale.setScalar(1 + Math.sin(clock * 5) * 0.025);
   const ready = mine ? g.units.filter(u => !u.side && canAct(u)) : [];
   readyRings.forEach((r, i) => {
-    const u = ready[i];
-    r.visible = !!u;
-    if (u) {
-      r.position.set(HEX[u.at].x, heightAt(u.at) + 0.05, HEX[u.at].z);
-      r.scale.setScalar(u === chosen ? 1.12 + Math.sin(clock * 8) * 0.06 : 1);
+    const unit = ready[i];
+    r.visible = !!unit;
+    if (unit) {
+      r.position.set(HEX[unit.at].x, heightAt(unit.at) + 0.05, HEX[unit.at].z);
+      r.scale.setScalar(unit === chosen ? 1.12 + Math.sin(clock * 8) * 0.06 : 1);
     }
   });
   for (const [id, v] of views) {

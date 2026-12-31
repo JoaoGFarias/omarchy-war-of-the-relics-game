@@ -127,7 +127,7 @@ export function walk(land, goal) {
 // The same, with a distance for mountains and rivers too, for those who fly or swim.
 export function field(land, goal) {
   const far = walk(land, goal);
-  for (const h of HEX) if (far[h.i] === 99) far[h.i] = Math.min(...NEAR[h.i].map(n => far[n])) + 1;
+  for (const hex of HEX) if (far[hex.i] === 99) far[hex.i] = Math.min(...NEAR[hex.i].map(n => far[n])) + 1;
   return far;
 }
 
@@ -158,120 +158,121 @@ export function newBattle(who = [0, 1], level = 1, first = 0) {
 
 // ---- Rules: moving and fighting ------------------------------------------------------------------
 export const unitAt = i => g.units.find(u => u.at === i);
-export const costFor = (u, i) => {
+export const costFor = (unit, i) => {
   const land = g.land[i];
-  const k = KIND[u.kind];
+  const k = KIND[unit.kind];
   return land === 'gate' ? 99 : k.fly || (k.swims && land === 'water') ? 1 : TERRAIN[land].cost;
 };
 
-export const paceOf = u => KIND[u.kind].move + (g.boost?.side === u.side ? g.boost.move : 0);
-export const beside = (u, i) => g.units.filter(o => o.id !== u.id && o.side === u.side && gap(o.at, i) === 1).length;
+export const paceOf = unit => KIND[unit.kind].move + (g.boost?.side === unit.side ? g.boost.move : 0);
+export const beside = (unit, i) => g.units.filter(o => o.id !== unit.id && o.side === unit.side && gap(o.at, i) === 1).length;
 export const wet = i => g.land[i] === 'water' || NEAR[i].some(n => g.land[n] === 'water');
-export const canAct = u => !u.done && (!u.moved || targets(u, u.at).length > 0);
+export const canAct = unit => !unit.done && (!unit.moved || targets(unit, unit.at).length > 0);
 // Every hex a unit can walk to, each with the hex before it. Stepping beside an enemy ends the move.
-export function reachable(u) {
-  const found = new Map([[u.at, { cost: 0, from: -1 }]]);
-  if (u.moved || u.done) return found;
+export function reachable(unit) {
+  const found = new Map([[unit.at, { cost: 0, from: -1 }]]);
+  if (unit.moved || unit.done) return found;
   const foe = i => {
     const o = unitAt(i);
-    return o && o.side !== u.side;
+    return o && o.side !== unit.side;
   };
-  const open = [u.at];
+  const open = [unit.at];
   while (open.length) {
     const i = open.shift();
     const here = found.get(i);
-    if (i !== u.at && NEAR[i].some(foe)) continue;
+    if (i !== unit.at && NEAR[i].some(foe)) continue;
     for (const n of NEAR[i]) {
-      const cost = here.cost + costFor(u, n);
-      if (cost > paceOf(u) || (foe(n) && !KIND[u.kind].fly) || (found.get(n)?.cost ?? 99) <= cost) continue;
+      const cost = here.cost + costFor(unit, n);
+      if (cost > paceOf(unit) || (foe(n) && !KIND[unit.kind].fly) || (found.get(n)?.cost ?? 99) <= cost) continue;
       found.set(n, { cost, from: i });
       open.push(n);
     }
   }
-  for (const i of [...found.keys()]) if (i !== u.at && unitAt(i)) found.get(i).pass = true; // through a friend, not onto one
+  for (const i of [...found.keys()]) if (i !== unit.at && unitAt(i)) found.get(i).pass = true; // through a friend, not onto one
   return found;
 }
 
-export const stops = u => {
-  const all = reachable(u);
+export const stops = unit => {
+  const all = reachable(unit);
   return [...all.keys()].filter(i => !all.get(i).pass);
 };
 
-export function pathTo(u, goal) {
-  const all = reachable(u);
+export function pathTo(unit, goal) {
+  const all = reachable(unit);
   const path = [];
   for (let i = goal; i !== -1; i = all.get(i).from) path.unshift(i);
   return path;
 }
 
 // What a unit could strike from a hex: enemies, and the enemy gate (written as { gate: side }).
-export function targets(u, from) {
-  if (u.done) return [];
-  const list = g.units.filter(o => o.side !== u.side && gap(from, o.at) <= KIND[u.kind].range);
-  if (u.side < 2 && gap(from, GATES[1 - u.side]) <= KIND[u.kind].range) list.push({ gate: 1 - u.side, at: GATES[1 - u.side] });
+export function targets(unit, from) {
+  if (unit.done) return [];
+  const list = g.units.filter(o => o.side !== unit.side && gap(from, o.at) <= KIND[unit.kind].range);
+  if (unit.side < 2 && gap(from, GATES[1 - unit.side]) <= KIND[unit.kind].range)
+    list.push({ gate: 1 - unit.side, at: GATES[1 - unit.side] });
   return list;
 }
 
 export const damage = (hit, guard) => Math.max(1, Math.round((1.5 * hit * hit) / (hit + guard)));
 // The exact outcome of a fight, with no luck in it: what the player is shown is what happens.
-export function forecast(u, foe, from = u.at) {
-  const me = KIND[u.kind];
+export function forecast(unit, foe, from = unit.at) {
+  const me = KIND[unit.kind];
   const far = gap(from, foe.at);
   const vigour = (hp, max) => 0.5 + (0.5 * hp) / max;
-  const helpers = Math.min(2, g.units.filter(o => o.id !== u.id && o.side === u.side && gap(o.at, foe.at) === 1).length);
+  const helpers = Math.min(2, g.units.filter(o => o.id !== unit.id && o.side === unit.side && gap(o.at, foe.at) === 1).length);
   let hit =
-    me.hit * vigour(u.hp, me.hp) +
+    me.hit * vigour(unit.hp, me.hp) +
     helpers +
-    (u.kind === 'knight' ? Math.min(2, beside(u, from)) : 0) +
-    (u.kind === 'crew' && wet(from) ? 1 : 0) +
-    (g.boost?.side === u.side ? g.boost.hit : 0);
+    (unit.kind === 'knight' ? Math.min(2, beside(unit, from)) : 0) +
+    (unit.kind === 'crew' && wet(from) ? 1 : 0) +
+    (g.boost?.side === unit.side ? g.boost.hit : 0);
   if (me.range > 1 && far === 1) hit *= 0.7;
   if (foe.gate !== undefined) {
-    if (u.kind === 'ram') hit = 11 * vigour(u.hp, me.hp) + helpers;
+    if (unit.kind === 'ram') hit = 11 * vigour(unit.hp, me.hp) + helpers;
     const dealt = Math.min(g.gates[foe.gate], damage(hit, GATE_GUARD));
-    return { dealt, left: g.gates[foe.gate] - dealt, back: 0, mine: u.hp, helpers };
+    return { dealt, left: g.gates[foe.gate] - dealt, back: 0, mine: unit.hp, helpers };
   }
   const you = KIND[foe.kind];
-  if (u.kind === 'spear' && foe.kind === 'rider') hit *= 2;
+  if (unit.kind === 'spear' && foe.kind === 'rider') hit *= 2;
   const dealt = Math.min(foe.hp, damage(hit, you.guard + TERRAIN[g.land[foe.at]].guard));
   const left = foe.hp - dealt;
   let back = 0;
   if (left > 0 && far <= you.range) {
     let reply = you.hit * vigour(left, you.hp) * 0.8;
     if (you.range > 1 && far === 1) reply *= 0.7;
-    if (foe.kind === 'spear' && u.kind === 'rider') reply *= 2;
-    back = Math.min(u.hp, damage(reply, me.guard + TERRAIN[g.land[from]].guard));
+    if (foe.kind === 'spear' && unit.kind === 'rider') reply *= 2;
+    back = Math.min(unit.hp, damage(reply, me.guard + TERRAIN[g.land[from]].guard));
   }
-  return { dealt, left, back, mine: u.hp - back, helpers };
+  return { dealt, left, back, mine: unit.hp - back, helpers };
 }
 
 // Each of these changes g and returns what happened, for the drawing to act out.
-export function doMove(u, goal) {
-  const path = pathTo(u, goal);
-  u.at = goal;
-  u.moved = true;
-  const events = [{ type: 'move', id: u.id, path }];
-  if (g.land[goal] === 'shrine' && u.side < 2 && g.own[goal] !== u.side) {
-    g.own[goal] = u.side;
-    events.push({ type: 'claim', at: goal, side: u.side });
+export function doMove(unit, goal) {
+  const path = pathTo(unit, goal);
+  unit.at = goal;
+  unit.moved = true;
+  const events = [{ type: 'move', id: unit.id, path }];
+  if (g.land[goal] === 'shrine' && unit.side < 2 && g.own[goal] !== unit.side) {
+    g.own[goal] = unit.side;
+    events.push({ type: 'claim', at: goal, side: unit.side });
   }
   return events;
 }
 
 // A unit out of health falls, unless a Valkyrie beside it has her one rescue left.
-export function fall(u, by, events) {
-  const saver = g.units.find(o => o.kind === 'valkyrie' && !o.spent && o.side === u.side && gap(o.at, u.at) === 1);
+export function fall(unit, by, events) {
+  const saver = g.units.find(o => o.kind === 'valkyrie' && !o.spent && o.side === unit.side && gap(o.at, unit.at) === 1);
   if (saver) {
     saver.spent = true;
-    u.hp = 3;
-    events.push({ type: 'heal', id: u.id, hp: 3, saved: true });
+    unit.hp = 3;
+    events.push({ type: 'heal', id: unit.id, hp: 3, saved: true });
     return;
   }
-  g.units = g.units.filter(o => o !== u);
-  events.push({ type: 'fall', id: u.id });
+  g.units = g.units.filter(o => o !== unit);
+  events.push({ type: 'fall', id: unit.id });
   if (by < 2) {
-    g.favour[by] += u.kind === 'fafnir' ? 3 : 1;
-    if (u.kind === 'fafnir') g.gold[by] += 10;
+    g.favour[by] += unit.kind === 'fafnir' ? 3 : 1;
+    if (unit.kind === 'fafnir') g.gold[by] += 10;
   }
 }
 
@@ -279,24 +280,42 @@ export const routed = () => {
   for (const side of [0, 1]) if (!g.over && !g.units.some(o => o.side === side)) g.over = { winner: 1 - side, how: 'army' };
 };
 
-export function doAttack(u, foe) {
-  const f = forecast(u, foe);
+export function doAttack(unit, foe) {
+  const fight = forecast(unit, foe);
   const events = [
-    { type: 'strike', id: u.id, to: foe.at, foe: foe.id, gate: foe.gate, dealt: f.dealt, left: f.left, far: gap(u.at, foe.at) > 1 },
+    {
+      type: 'strike',
+      id: unit.id,
+      to: foe.at,
+      foe: foe.id,
+      gate: foe.gate,
+      dealt: fight.dealt,
+      left: fight.left,
+      far: gap(unit.at, foe.at) > 1,
+    },
   ];
-  u.done = u.moved = true;
+  unit.done = unit.moved = true;
   if (foe.gate !== undefined) {
-    g.gates[foe.gate] = f.left;
-    if (!f.left) g.over = { winner: u.side, how: 'gate' };
+    g.gates[foe.gate] = fight.left;
+    if (!fight.left) g.over = { winner: unit.side, how: 'gate' };
     return events;
   }
-  foe.hp = f.left;
-  if (!foe.hp) fall(foe, u.side, events);
-  if (f.back) {
-    u.hp = f.mine;
-    events.push({ type: 'strike', id: foe.id, to: u.at, foe: u.id, dealt: f.back, left: f.mine, far: gap(u.at, foe.at) > 1, reply: true });
+  foe.hp = fight.left;
+  if (!foe.hp) fall(foe, unit.side, events);
+  if (fight.back) {
+    unit.hp = fight.mine;
+    events.push({
+      type: 'strike',
+      id: foe.id,
+      to: unit.at,
+      foe: unit.id,
+      dealt: fight.back,
+      left: fight.mine,
+      far: gap(unit.at, foe.at) > 1,
+      reply: true,
+    });
   }
-  if (!u.hp) fall(u, foe.side, events);
+  if (!unit.hp) fall(unit, foe.side, events);
   routed();
   return events;
 }
@@ -319,11 +338,11 @@ export function endTurn() {
     g.over = { winner: side, how: 'relics' };
     return events;
   }
-  for (const u of g.units.filter(o => o.side === g.side)) {
-    u.moved = u.done = false;
-    if (g.land[u.at] === 'shrine' && u.hp < KIND[u.kind].hp) {
-      u.hp = Math.min(KIND[u.kind].hp, u.hp + HEAL);
-      events.push({ type: 'heal', id: u.id, hp: u.hp });
+  for (const unit of g.units.filter(o => o.side === g.side)) {
+    unit.moved = unit.done = false;
+    if (g.land[unit.at] === 'shrine' && unit.hp < KIND[unit.kind].hp) {
+      unit.hp = Math.min(KIND[unit.kind].hp, unit.hp + HEAL);
+      events.push({ type: 'heal', id: unit.id, hp: unit.hp });
     }
   }
   // The gate's archers loose at the weakest enemy within two hexes.
@@ -356,25 +375,25 @@ export function dragonTurn() {
     });
     return [{ type: 'wake', id: g.units.at(-1).id }];
   }
-  const f = g.units.find(u => u.side === 2);
-  if (!f) return [];
-  f.moved = f.done = false;
+  const fafnir = g.units.find(u => u.side === 2);
+  if (!fafnir) return [];
+  fafnir.moved = fafnir.done = false;
   let best = null;
-  for (const i of stops(f))
-    for (const foe of targets(f, i)) {
-      const c = forecast(f, foe, i);
-      const v = c.dealt + (c.left ? 0 : 5) - c.back * 0.6;
+  for (const i of stops(fafnir))
+    for (const foe of targets(fafnir, i)) {
+      const fight = forecast(fafnir, foe, i);
+      const v = fight.dealt + (fight.left ? 0 : 5) - fight.back * 0.6;
       if (!best || v > best.v) best = { v, i, foe };
     }
   if (!best) {
     const near = i => Math.min(...g.units.filter(u => u.side < 2).map(u => gap(i, u.at)));
-    const i = stops(f).sort((a, b) => near(a) - near(b))[0];
-    const events = i === f.at ? [] : doMove(f, i);
-    f.done = true;
+    const i = stops(fafnir).sort((a, b) => near(a) - near(b))[0];
+    const events = i === fafnir.at ? [] : doMove(fafnir, i);
+    fafnir.done = true;
     return events;
   }
-  const events = best.i === f.at ? [] : doMove(f, best.i);
-  events.push(...doAttack(f, best.foe));
+  const events = best.i === fafnir.at ? [] : doMove(fafnir, best.i);
+  events.push(...doAttack(fafnir, best.foe));
   return events;
 }
 
@@ -388,7 +407,7 @@ export const canRecruit = (side, pick) =>
   g.gold[side] >= PRICE[pick] && musterSpot(side) !== -1 && g.units.filter(u => u.side === side).length < ARMY;
 export function recruit(side, pick) {
   const kind = kindOf(side, pick);
-  const u = {
+  const unit = {
     id: Math.max(0, ...g.units.map(o => o.id)) + 1,
     side,
     kind,
@@ -398,8 +417,8 @@ export function recruit(side, pick) {
     done: true,
   };
   g.gold[side] -= PRICE[pick];
-  g.units.push(u);
-  return [{ type: 'join', id: u.id }];
+  g.units.push(unit);
+  return [{ type: 'join', id: unit.id }];
 }
 
 export function usePower(side) {
@@ -411,10 +430,10 @@ export function usePower(side) {
   if (g.who[side] === 3) g.boost = { side, move: 0, hit: 1 };
   const heal = [0, 3, 0, 1][g.who[side]];
   if (heal)
-    for (const u of mine)
-      if (u.hp < KIND[u.kind].hp) {
-        u.hp = Math.min(KIND[u.kind].hp, u.hp + heal);
-        events.push({ type: 'heal', id: u.id, hp: u.hp, quick: true });
+    for (const unit of mine)
+      if (unit.hp < KIND[unit.kind].hp) {
+        unit.hp = Math.min(KIND[unit.kind].hp, unit.hp + heal);
+        events.push({ type: 'heal', id: unit.id, hp: unit.hp, quick: true });
       }
   if (g.who[side] === 2) {
     const foe = g.units.filter(u => u.side !== side).sort((a, b) => b.hp - a.hp || a.id - b.id)[0];
@@ -435,39 +454,42 @@ export const PLAIN = { fear: 1, back: 0.7, prey: null, push: 1, pack: 1, relic: 
 export const CARELESS = { ...PLAIN, fear: 0, back: 0 };
 const mindOf = side => (side && !g.level ? CARELESS : PLAIN);
 // One unit's best plan: where to stand and whom to strike, weighing blows given, taken and risked.
-export function think(u, roads, mind = PLAIN) {
-  const me = KIND[u.kind];
-  const foes = g.units.filter(o => o.side !== u.side);
-  const friends = g.units.filter(o => o.side === u.side && o !== u);
-  const road = roads[u.side];
+export function think(unit, roads, mind = PLAIN) {
+  const me = KIND[unit.kind];
+  const foes = g.units.filter(o => o.side !== unit.side);
+  const friends = g.units.filter(o => o.side === unit.side && o !== unit);
+  const road = roads[unit.side];
   const pack = friends.length ? friends.reduce((sum, o) => sum + road[o.at], 0) / friends.length : 0;
-  const raiders = foes.filter(o => gap(o.at, GATES[u.side]) <= 4);
+  const raiders = foes.filter(o => gap(o.at, GATES[unit.side]) <= 4);
   let best = null;
-  for (const i of stops(u)) {
+  for (const i of stops(unit)) {
     const land = TERRAIN[g.land[i]];
-    let place = -road[i] * (u.kind === 'ram' ? 0.75 : 0.6) * mind.push + land.guard * 0.7;
+    let place = -road[i] * (unit.kind === 'ram' ? 0.75 : 0.6) * mind.push + land.guard * 0.7;
     place -= Math.max(0, pack - 2.5 - road[i]) * 0.9 * mind.pack; // don't outrun the others
-    if (raiders.length && u.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
-    if (g.land[i] === 'shrine' && g.own[i] !== u.side) place += 3.5 * mind.relic;
-    if (g.own[u.at] === u.side && i !== u.at && u.kind !== 'ram') place -= 0.6;
-    if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - u.hp) * 0.9 + 0.4;
+    if (raiders.length && unit.kind !== 'ram') place -= Math.min(...raiders.map(o => gap(i, o.at))) * 0.7;
+    if (g.land[i] === 'shrine' && g.own[i] !== unit.side) place += 3.5 * mind.relic;
+    if (g.own[unit.at] === unit.side && i !== unit.at && unit.kind !== 'ram') place -= 0.6;
+    if (g.land[i] === 'shrine') place += Math.min(HEAL, me.hp - unit.hp) * 0.9 + 0.4;
     const risk = foes.reduce((sum, o) => sum + (gap(i, o.at) <= KIND[o.kind].move + KIND[o.kind].range - 1 ? KIND[o.kind].hit : 0), 0);
     place -=
-      risk * mind.fear * (u.kind === 'hero' ? 0.16 : u.kind === 'archer' || u.kind === 'ram' ? 0.12 : 0.06) * (1.5 - (0.5 * u.hp) / me.hp);
-    for (const foe of [null, ...targets(u, i)]) {
-      let score = place + mind.wild * liking(mind.whim, u.id, i, foe);
+      risk *
+      mind.fear *
+      (unit.kind === 'hero' ? 0.16 : unit.kind === 'archer' || unit.kind === 'ram' ? 0.12 : 0.06) *
+      (1.5 - (0.5 * unit.hp) / me.hp);
+    for (const foe of [null, ...targets(unit, i)]) {
+      let score = place + mind.wild * liking(mind.whim, unit.id, i, foe);
       if (foe) {
-        const f = forecast(u, foe, i);
-        if (foe.gate !== undefined) score += f.dealt * 1.5 + (f.left ? 0 : 100);
+        const fight = forecast(unit, foe, i);
+        if (foe.gate !== undefined) score += fight.dealt * 1.5 + (fight.left ? 0 : 100);
         else
           score +=
-            f.dealt * (KIND[foe.kind].worth / 5) * (foe.kind === mind.prey ? 1.8 : 1) +
-            (f.left ? 0 : KIND[foe.kind].worth) -
-            f.back * mind.back -
-            (f.mine ? 0 : me.worth * 1.2);
+            fight.dealt * (KIND[foe.kind].worth / 5) * (foe.kind === mind.prey ? 1.8 : 1) +
+            (fight.left ? 0 : KIND[foe.kind].worth) -
+            fight.back * mind.back -
+            (fight.mine ? 0 : me.worth * 1.2);
         score += 1;
       }
-      if (!best || score > best.score) best = { score, u, goal: i, foe };
+      if (!best || score > best.score) best = { score, u: unit, goal: i, foe };
     }
   }
   return best;
@@ -503,10 +525,10 @@ export function spend() {
   return canRecruit(side, want) ? recruit(side, want) : null;
 }
 
-export function carryOut({ u, goal, foe }) {
-  const events = goal === u.at ? [] : doMove(u, goal);
-  if (foe) events.push(...doAttack(u, foe));
-  u.done = u.moved = true;
+export function carryOut({ u: unit, goal, foe }) {
+  const events = goal === unit.at ? [] : doMove(unit, goal);
+  if (foe) events.push(...doAttack(unit, foe));
+  unit.done = unit.moved = true;
   return events;
 }
 
@@ -583,20 +605,20 @@ export function foresee(roads, k, best) {
 
 export function obey(order) {
   if (order === 'spend') return spend();
-  const u = g.units.find(o => o.id === order.id);
-  const foe = order.foe === 'gate' ? { gate: 1 - u.side, at: GATES[1 - u.side] } : g.units.find(o => o.id === order.foe);
-  return carryOut({ u, goal: order.goal, foe });
+  const unit = g.units.find(o => o.id === order.id);
+  const foe = order.foe === 'gate' ? { gate: 1 - unit.side, at: GATES[1 - unit.side] } : g.units.find(o => o.id === order.foe);
+  return carryOut({ u: unit, goal: order.goal, foe });
 }
 
 // ---- Help for the player ------------------------------------------------------------------------
 // The hex to strike from: the one that hurts least, then the best cover, then the shortest walk.
-export const standWorth = (f, guard, cost) => f.dealt * 1.5 - f.back * 2 + guard * 0.5 - cost * 0.1;
-export function standFor(u, foe) {
-  const all = reachable(u);
+export const standWorth = (fight, guard, cost) => fight.dealt * 1.5 - fight.back * 2 + guard * 0.5 - cost * 0.1;
+export function standFor(unit, foe) {
+  const all = reachable(unit);
   return (
-    stops(u)
-      .filter(i => targets(u, i).some(t => t.at === foe.at))
-      .map(i => ({ i, worth: standWorth(forecast(u, foe, i), TERRAIN[g.land[i]].guard, all.get(i).cost) }))
+    stops(unit)
+      .filter(i => targets(unit, i).some(t => t.at === foe.at))
+      .map(i => ({ i, worth: standWorth(forecast(unit, foe, i), TERRAIN[g.land[i]].guard, all.get(i).cost) }))
       .sort((a, b) => b.worth - a.worth)[0]?.i ?? -1
   );
 }
