@@ -240,4 +240,4 @@ async () => {
   out.short = news.length > 0 && news.length < 260;
   if (!out.tellsTurn || !out.short) errs.push(said);
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, lang: document.documentElement.lang, errs });
-};
+}

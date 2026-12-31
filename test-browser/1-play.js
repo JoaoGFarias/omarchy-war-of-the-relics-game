@@ -52,4 +52,4 @@ async () => {
   out.answered = T.g.turn === 2 && !T.g.side;
   localStorage.setItem('probe', JSON.stringify(T.g));
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, errs });
-};
+}
