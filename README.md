@@ -44,6 +44,8 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 | M | Sound on or off |
 | ? | Help, from the title or pause screen |
 
+Every key and every gamepad button can be changed, in the options (`O`) under Controls: two keys and one button for each action. If something else already had the key, the two swap. Button names follow the gamepad: PlayStation, Xbox, Nintendo, or numbers for any other. `Esc` always pauses.
+
 With a gamepad, the stick or the cross stands for the arrows. A chooses, X uses the power, Y opens the recruit list, B lets go or takes back, the left bumper goes to the next unit, the right bumper ends the turn, the left trigger reads out, the right trigger goes to the next enemy, pressing the left stick shows the names of the hexes, Start pauses. On the title, pause, end and options screens the stick or the cross goes from button to button, A presses and B goes back.
 
 ## For everyone
