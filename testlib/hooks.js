@@ -1,3 +1,71 @@
-window.T = { show, calm, name: NAME, words: WORDS[LANG], end() { g.over = { winner: 1, how: 'yield' }; finish(); }, get cursor() { return cursor; }, set cursor(i) { cursor = i; dirty = true; }, get shop() { return shop; }, get shopAt() { return shopAt; }, get marks() { return marks; }, goTo, hexes, placeAt, PRICE, sign: i => glowPool[i].children[2], redraw() { syncViews(); paintRelics(); dirty = true; mark(); }, mine: () => myTurn(), tick(n) { for (let i = 0; i < n && state === 'playing'; i++) update(1 / 120); }, get g() { return g; }, get state() { return state; }, get busy() { return scenes.length; }, get chosen() { return chosen; },
-  HEX, GATES, unitAt, stops, targets, views, press(i) { cursor = i; mark(); press(i); },
-  auto() { const e = spend(), o = e ? null : nextOrder(roads); act(e ?? (o ? carryOut(o) : endTurn())); keep(); dirty = true; } };
+window.T = {
+  show,
+  calm,
+  name: NAME,
+  words: WORDS[LANG],
+  end() {
+    g.over = { winner: 1, how: 'yield' };
+    finish();
+  },
+  get cursor() {
+    return cursor;
+  },
+  set cursor(i) {
+    cursor = i;
+    dirty = true;
+  },
+  get shop() {
+    return shop;
+  },
+  get shopAt() {
+    return shopAt;
+  },
+  get marks() {
+    return marks;
+  },
+  goTo,
+  hexes,
+  placeAt,
+  PRICE,
+  sign: i => glowPool[i].children[2],
+  redraw() {
+    syncViews();
+    paintRelics();
+    dirty = true;
+    mark();
+  },
+  mine: () => myTurn(),
+  tick(n) {
+    for (let i = 0; i < n && state === 'playing'; i++) update(1 / 120);
+  },
+  get g() {
+    return g;
+  },
+  get state() {
+    return state;
+  },
+  get busy() {
+    return scenes.length;
+  },
+  get chosen() {
+    return chosen;
+  },
+  HEX,
+  GATES,
+  unitAt,
+  stops,
+  targets,
+  views,
+  press(i) {
+    cursor = i;
+    mark();
+    press(i);
+  },
+  auto() {
+    const e = spend();
+    const o = e ? null : nextOrder(roads);
+    act(e ?? (o ? carryOut(o) : endTurn()));
+    keep();
+    dirty = true;
+  },
+};

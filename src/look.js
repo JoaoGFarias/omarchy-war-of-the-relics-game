@@ -14,14 +14,25 @@ export function inReach(units = g.units.filter(u => !u.side)) {
   const spots = new Set(units.flatMap(u => stops(u).flatMap(i => targets(u, i).map(t => t.at))));
   return g.units.filter(u => spots.has(u.at)).sort((a, b) => a.hp - b.hp);
 }
+
 // Those close to the player's gate.
 export const atGate = () => nearestFirst(GATES[0]).filter(u => gap(u.at, GATES[0]) < 4);
 // The enemy's turn in short. events: all that happened in it; was: every unit there has been, by id. It leaves out the
 // steps: where they led is told by who can now be struck.
 export function newsOf(events, was) {
-  const of = type => events.filter(e => e.type === type), fallen = of('fall').map(e => was.get(e.id)).filter(Boolean), hurt = events.map(e => e.foe), healed = of('heal').map(e => e.id), mine = g.units.filter(u => !u.side);
+  const of = type => events.filter(e => e.type === type);
+  const fallen = of('fall')
+    .map(e => was.get(e.id))
+    .filter(Boolean);
+  const hurt = events.map(e => e.foe);
+  const healed = of('heal').map(e => e.id);
+  const mine = g.units.filter(u => !u.side);
   return {
-    lost: fallen.filter(u => !u.side), fallen: fallen.filter(u => u.side), hurt: mine.filter(u => hurt.includes(u.id)), healed: mine.filter(u => healed.includes(u.id) && !hurt.includes(u.id)),
-    gate: events.some(e => e.gate === 0), taken: of('claim').map(e => e.at),
+    lost: fallen.filter(u => !u.side),
+    fallen: fallen.filter(u => u.side),
+    hurt: mine.filter(u => hurt.includes(u.id)),
+    healed: mine.filter(u => healed.includes(u.id) && !hurt.includes(u.id)),
+    gate: events.some(e => e.gate === 0),
+    taken: of('claim').map(e => e.at),
   };
 }
