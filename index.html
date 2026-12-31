@@ -5056,6 +5056,50 @@ function showShop(open) {
   }
 }
 
+function runScene(dt) {
+  const s = scenes[0];
+  if (!s.at) s.start?.();
+  s.at += dt;
+  s.run?.(Math.min(1, s.at / s.time));
+  if (s.at >= s.time) {
+    s.end?.();
+    scenes.shift();
+    if (!scenes.length) dirty = true;
+  }
+}
+
+function recruitUnit() {
+  const pick = wantUnit;
+  wantUnit = null;
+  if (canRecruit(0, pick)) {
+    act(recruit(0, pick));
+    before = null;
+    choose(null);
+    keep();
+  } else refuse(say(g.gold[0] < PRICE[pick] ? 'noGold' : 'noRoom'));
+}
+
+function callPower() {
+  wantPower = false;
+  const events = g.boost ? null : usePower(0);
+  if (events) {
+    act(events);
+    before = null;
+    choose(null);
+    keep();
+  } else refuse(g.boost ? say('powerUsed') : say('costs', { what: powerName(0), n: FAVOUR }));
+}
+
+function stepBack() {
+  g = JSON.parse(before);
+  before = null;
+  chosen = null;
+  syncViews();
+  dirty = true;
+  keep();
+  sound(500, 0.1, 'triangle', 300, 0.08);
+}
+
 function update(dt) {
   if (wasPressed('info') && !g.over) urge(standingNow());
   if (slow > 0) {
@@ -5063,15 +5107,7 @@ function update(dt) {
     dt *= 0.3;
   }
   if (scenes.length) {
-    const s = scenes[0];
-    if (!s.at) s.start?.();
-    s.at += dt;
-    s.run?.(Math.min(1, s.at / s.time));
-    if (s.at >= s.time) {
-      s.end?.();
-      scenes.shift();
-      if (!scenes.length) dirty = true;
-    }
+    runScene(dt);
     wantEnd = wantUndo = false;
     return;
   }
@@ -5157,25 +5193,11 @@ function update(dt) {
     return;
   }
   if (wantUnit) {
-    const pick = wantUnit;
-    wantUnit = null;
-    if (canRecruit(0, pick)) {
-      act(recruit(0, pick));
-      before = null;
-      choose(null);
-      keep();
-    } else refuse(say(g.gold[0] < PRICE[pick] ? 'noGold' : 'noRoom'));
+    recruitUnit();
     return;
   }
   if (wasPressed('power') || wantPower) {
-    wantPower = false;
-    const events = g.boost ? null : usePower(0);
-    if (events) {
-      act(events);
-      before = null;
-      choose(null);
-      keep();
-    } else refuse(g.boost ? say('powerUsed') : say('costs', { what: powerName(0), n: FAVOUR }));
+    callPower();
     return;
   }
   if (wasPressed('next')) nextUnit();
@@ -5186,13 +5208,7 @@ function update(dt) {
     sound(500, 0.06, 'triangle', 400, 0.06);
   } // B on a gamepad: let go first
   else if ((wasPressed('undo') || wantUndo) && before) {
-    g = JSON.parse(before);
-    before = null;
-    chosen = null;
-    syncViews();
-    dirty = true;
-    keep();
-    sound(500, 0.1, 'triangle', 300, 0.08);
+    stepBack();
   } else if (wasPressed('end') || wantEnd) {
     shop = false;
     choose(null);
@@ -5378,19 +5394,8 @@ function money(mine) {
   $('recruit').classList.toggle('call', mine && !shop && Object.keys(PRICE).some(p => canRecruit(0, p)));
 }
 
-let begun = false; // whether the turn a battle opens with has been read out
-function draw(dt) {
-  if (state === 'title') begun = false;
-  else if (state === 'playing' && !begun) {
-    begun = true;
-    tell(say('turn', { n: g.turn }));
-  }
-  if (state !== 'paused' && state !== 'help') clock += dt;
-  frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || dirty || !frames); // figures only breathe between moves
-  const playing = state === 'playing';
-  const mine = playing && !g.side && !scenes.length && !g.over;
-  if (dirty) mark();
+let begun = false; // Where the chosen unit may go, whom it may hit, and where it would be in danger.
+function drawSigns(mine) {
   glowPool.forEach((o, i) => {
     const kind = marks.get(i);
     o.visible = mine && !!kind;
@@ -5403,11 +5408,10 @@ function draw(dt) {
       sign.material = surfaces.mark[kind][1];
     }
   });
-  $('spots').hidden = !names || !playing;
-  cursorMesh.visible = mine;
-  cursorMesh.position.set(HEX[cursor].x, heightAt(cursor) + 0.06, HEX[cursor].z);
-  cursorMesh.scale.setScalar(1 + Math.sin(clock * 5) * 0.025);
-  const ready = mine ? g.units.filter(u => !u.side && canAct(u)) : [];
+}
+
+// A ring under each unit that can still act.
+function drawRings(ready) {
   readyRings.forEach((r, i) => {
     const unit = ready[i];
     r.visible = !!unit;
@@ -5416,6 +5420,9 @@ function draw(dt) {
       r.scale.setScalar(unit === chosen ? 1.12 + Math.sin(clock * 8) * 0.06 : 1);
     }
   });
+}
+
+function drawUnits(dt, mine, ready) {
   for (const [id, v] of views) {
     v.jolt = Math.max(0, v.jolt - dt * 4);
     const turn = Math.atan2(Math.sin(v.face - v.body.rotation.y), Math.cos(v.face - v.body.rotation.y));
@@ -5431,6 +5438,10 @@ function draw(dt) {
     v.tag.classList.toggle('aimed', mine && marks.get(GATES[v.side]) === 'hit');
     placeTag(v, v.spot);
   }
+}
+
+// Waves, flags and relics.
+function stirLand(dt) {
   waves.forEach((o, i) => {
     o.position.y = 0.02 + Math.sin(clock * 1.6 + i) * 0.02;
   });
@@ -5444,12 +5455,9 @@ function draw(dt) {
     const k = 1 + r.userData.pop;
     r.scale.set(0.17 * k, 0.26 * k, 0.17 * k);
   }
-  music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
-  dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
-  if (!calm()) {
-    motes.rotation.y = Math.sin(clock * 0.05) * 0.2;
-    motes.position.y = Math.sin(clock * 0.4) * 0.3;
-  }
+}
+
+function drawSparks(dt) {
   sparks.forEach((s, i) => {
     if (s.life <= 0) return;
     s.life -= dt;
@@ -5459,28 +5467,63 @@ function draw(dt) {
     sparkAt[i * 3 + 2] += s.v.z * dt;
   });
   embers.geometry.attributes.position.needsUpdate = true;
+}
+
+function showInfo(mine, head, line, ready) {
+  money(mine);
+  $('info-head').textContent = head;
+  $('info-line').textContent = line.join(' · ');
+  put_('info-spot', placeAt(cursor));
+  $('undo').disabled = !mine || !before;
+  $('end').disabled = !mine;
+  $('end').classList.toggle('call', mine && !ready.length);
+  put_('ready', mine ? (ready.length ? say('ready', { n: ready.length }) : say('allDone')) : '');
+  if (mine)
+    mirror(say('map'), hexes(), cursor, i => {
+      if (myTurn()) {
+        cursor = i;
+        dirty = true;
+        mark();
+        press(i);
+      }
+    });
+}
+
+// whether the turn a battle opens with has been read out
+function draw(dt) {
+  if (state === 'title') begun = false;
+  else if (state === 'playing' && !begun) {
+    begun = true;
+    tell(say('turn', { n: g.turn }));
+  }
+  if (state !== 'paused' && state !== 'help') clock += dt;
+  frames = (frames + 1) % 4;
+  shadows(scenes.length > 0 || state === 'title' || dirty || !frames); // figures only breathe between moves
+  const playing = state === 'playing';
+  const mine = playing && !g.side && !scenes.length && !g.over;
+  if (dirty) mark();
+  drawSigns(mine);
+  $('spots').hidden = !names || !playing;
+  cursorMesh.visible = mine;
+  cursorMesh.position.set(HEX[cursor].x, heightAt(cursor) + 0.06, HEX[cursor].z);
+  cursorMesh.scale.setScalar(1 + Math.sin(clock * 5) * 0.025);
+  const ready = mine ? g.units.filter(u => !u.side && canAct(u)) : [];
+  drawRings(ready);
+  drawUnits(dt, mine, ready);
+  stirLand(dt);
+  music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
+  dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
+  if (!calm()) {
+    motes.rotation.y = Math.sin(clock * 0.05) * 0.2;
+    motes.position.y = Math.sin(clock * 0.4) * 0.3;
+  }
+  drawSparks(dt);
   document.body.classList.toggle('playing', playing || state === 'paused');
   const [head, line] = info();
   const text = `${head}|${line}|${mine}|${!!before}|${ready.length}|${g.gold}|${g.favour}|${JSON.stringify(g.own)}|${shop}|${shopAt}|${g.hold}|${g.units.length}|${g.turn}|${marks.size}|${chosen?.id}|${cursor}`;
   if (text !== lastInfo) {
     lastInfo = text;
-    money(mine);
-    $('info-head').textContent = head;
-    $('info-line').textContent = line.join(' · ');
-    put_('info-spot', placeAt(cursor));
-    $('undo').disabled = !mine || !before;
-    $('end').disabled = !mine;
-    $('end').classList.toggle('call', mine && !ready.length);
-    put_('ready', mine ? (ready.length ? say('ready', { n: ready.length }) : say('allDone')) : '');
-    if (mine)
-      mirror(say('map'), hexes(), cursor, i => {
-        if (myTurn()) {
-          cursor = i;
-          dirty = true;
-          mark();
-          press(i);
-        }
-      });
+    showInfo(mine, head, line, ready);
   }
 }
 // =============================================================================
