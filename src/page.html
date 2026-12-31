@@ -39,7 +39,7 @@
   #info-spot { float: right; font-size: 14px; }
   #info { flex: 1; min-width: 220px; max-width: 640px; padding: 10px 16px; border-radius: 10px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
   #info-head { font-size: 19px; font-weight: 700; } #info-line { margin-top: 3px; font-size: 15px; }
-  #ready { margin-left: auto; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--background) 80%, transparent); }
+  #ready { margin-left: auto; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--background) 80%, transparent); } #ready:empty { visibility: hidden; }
   button { font: inherit; font-size: 17px; padding: 10px 16px; border-radius: 10px; cursor: pointer; color: var(--foreground); background: color-mix(in srgb, var(--foreground) 12%, var(--background)); border: 1px solid color-mix(in srgb, var(--foreground) 30%, transparent); pointer-events: auto; }
   button:hover { border-color: var(--accent); } button:disabled { opacity: .4; cursor: default; }
   button.call { background: var(--accent); color: var(--background); } button.call .key { color: inherit; }
@@ -50,7 +50,7 @@
   #shop { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } #shop button[aria-disabled=true] { color: var(--soft); border-style: dashed; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; } #shop button.at { outline: 3px solid var(--yellow); outline-offset: 2px; }
   @media (max-height: 420px) {
     #hud { inset: 5px 8px auto 8px; font-size: 12px; gap: 5px; } #hud > span { padding: 2px 6px; } #omen { top: 30px; font-size: 12px; padding: 2px 8px; } #herald { font-size: 17px; padding: 6px 16px; } .tag, .tag.gate { font-size: 10px; line-height: 12px; min-width: 22px; padding: 0 2px 1px; } .tag svg { width: 9px; height: 9px; margin-right: 2px; } .tag i { height: 3px; } #spots { font-size: 9px; }
-    #foot { inset: auto 8px 5px 8px; gap: 4px; } #panel { gap: 5px; } #info { padding: 3px 8px; } #info-head { font-size: 13px; } #info-line { font-size: 11px; margin-top: 0; } #info-spot, #ready { font-size: 12px; } #panel button { padding: 3px 7px; font-size: 12px; } #ready { padding: 2px 5px; }
+    #foot { inset: auto 8px 5px 8px; gap: 4px; } #panel { gap: 5px; } #info { flex: 1 0 100%; max-width: none; box-sizing: border-box; padding: 3px 8px; } #info-head { font-size: 13px; } #info-line { font-size: 11px; margin-top: 0; } #info-spot, #ready { font-size: 12px; } #panel button { padding: 3px 7px; font-size: 12px; } #ready { padding: 2px 5px; }
     #shop { gap: 5px; flex-wrap: nowrap; } #shop button { font-size: 12px; padding: 3px 7px; gap: 0; background: var(--background); } #shop span { font-size: 11px; }
   }
   :is(#shop b, #shop span, #info-head):lang(zh) { word-break: keep-all; }
