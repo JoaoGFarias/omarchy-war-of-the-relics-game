@@ -35,7 +35,7 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 | R, then ← → and Space, or 1 to 6 | Recruit a unit |
 | F | Use your legend's power |
 | E | End your turn |
-| G | Give up, when paused |
+| G | Give up, when paused (press twice) |
 | L | Show the name of every hex, such as E6 |
 | K | Go to the next enemy, nearest to the chosen unit or to your gate first |
 | I | Read out where things stand |

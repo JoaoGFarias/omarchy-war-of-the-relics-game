@@ -176,7 +176,7 @@ function speaker(words, lang) {
 // Pieces put together the way the language does it, leaving out the empty ones. listed: with commas. sentences:
 // each with a full stop, unless it ends in a mark of its own. Chinese has marks as wide as a letter, and no spaces.
 const listed = (parts, lang) => parts.filter(Boolean).join(lang === 'zh' ? '，' : ', ');
-const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…]$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
+const sentences = (lines, lang) => lines.filter(Boolean).map(line => /[.!?:。！？：…][”»“’」』)）]?$/.test(line) ? line : `${line}${lang === 'zh' ? '。' : '.'}`).join(lang === 'zh' ? '' : ' ');
 
 // Colours are '#rrggbb'. contrast: 1 for the same, 21 for black on white. readable: the colour itself, or as
 // near to it as can be read on the ground it stands on. blend: k of the way from a to b.
@@ -258,7 +258,7 @@ function toward(spots, at, way) {
 const WORDS = {
   en: {
     title: 'WAR OF THE RELICS', goal: 'Break the enemy gate, or hold all three relics for four turns.', how: 'Arrows or mouse to aim · {Space} or click to choose, move and strike · {E} ends the turn',
-    resume: '{Space} continues your battle · {N} starts a new one', keysTitle: '1 to 4 legend · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this battle', best: 'FASTEST WIN', gentle: 'Gentle',
+    resume: '{Space} continues your battle · {N} starts a new one', keysTitle: '1 to 4 legend · {← →} difficulty · {?} controls and rules', giveUp: 'Press {G} to give up this battle', giveUpSure: 'Press {G} again to give up', best: 'FASTEST WIN', gentle: 'Gentle',
     even: 'Even', fierce: 'Fierce', gentleSays: 'Rushes in, misses its best blows and earns less gold', evenSays: 'Weighs every blow, on the same terms as you', fierceSays: 'Thinks through whole turns, and your answer to them', legendary: 'Legendary', legendarySays: 'Thinks ten times as long as Fierce, and changes its mind for the better',
     versus: '{a} against {b}', colon: '{a}: {b}', t0: 'Norse', t1: 'King Arthur', t2: 'Greek myth', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'King Arthur', hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olympus', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Holy Grail', power2: 'Zeus’s bolt', power3: 'Hero’s boast', says0: 'All your units move 1 further and gain 1 attack this turn', says1: 'All your units heal 3',
@@ -287,7 +287,7 @@ const WORDS = {
   },
   pt: {
     title: 'GUERRA DAS RELÍQUIAS', goal: 'Quebre o portão inimigo, ou mantenha as três relíquias por quatro turnos.', how: 'Setas ou mouse para mirar · {Space} ou clique para escolher, mover e atacar · {E} encerra o turno',
-    resume: '{Space} continua sua batalha · {N} começa outra', keysTitle: '1 a 4 lenda · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta batalha', best: 'VITÓRIA MAIS RÁPIDA', gentle: 'Suave',
+    resume: '{Space} continua sua batalha · {N} começa outra', keysTitle: '1 a 4 lenda · {← →} dificuldade · {?} controles e regras', giveUp: 'Pressione {G} para desistir desta batalha', giveUpSure: 'Pressione {G} de novo para desistir', best: 'VITÓRIA MAIS RÁPIDA', gentle: 'Suave',
     even: 'Médio', fierce: 'Feroz', gentleSays: 'Ataca sem pensar, perde seus melhores golpes e ganha menos ouro', evenSays: 'Pesa cada golpe, nas mesmas condições que você', fierceSays: 'Pensa em turnos inteiros, e na sua resposta', legendary: 'Lendário', legendarySays: 'Pensa dez vezes mais que o Feroz, e muda de ideia para melhor',
     versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rei Arthur', t2: 'Mito grego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rei Arthur', hero2: 'Perseu', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Graal', power2: 'Raio de Zeus', power3: 'Bravata do herói', says0: 'Todas as suas unidades movem 1 a mais e ganham 1 de ataque neste turno',
@@ -318,7 +318,7 @@ const WORDS = {
   },
   es: {
     title: 'GUERRA DE LAS RELIQUIAS', goal: 'Rompe la puerta enemiga, o conserva las tres reliquias durante cuatro turnos.', how: 'Flechas o ratón para apuntar · {Space} o clic para elegir, mover y atacar · {E} termina el turno',
-    resume: '{Space} sigue tu batalla · {N} empieza otra', keysTitle: '1 a 4 leyenda · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para rendirte en esta batalla', best: 'VICTORIA MÁS RÁPIDA', gentle: 'Suave',
+    resume: '{Space} sigue tu batalla · {N} empieza otra', keysTitle: '1 a 4 leyenda · {← →} dificultad · {?} controles y reglas', giveUp: 'Pulsa {G} para rendirte en esta batalla', giveUpSure: 'Pulsa {G} otra vez para rendirte', best: 'VICTORIA MÁS RÁPIDA', gentle: 'Suave',
     even: 'Medio', fierce: 'Feroz', gentleSays: 'Se lanza sin pensar, desperdicia sus mejores golpes y gana menos oro', evenSays: 'Sopesa cada golpe, en igualdad contigo', fierceSays: 'Piensa turnos enteros, y tu respuesta', legendary: 'Legendario', legendarySays: 'Piensa diez veces más que Feroz, y cambia de idea para mejor',
     versus: '{a} contra {b}', colon: '{a}: {b}', t0: 'Nórdicos', t1: 'Rey Arturo', t2: 'Mito griego', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Rey Arturo', hero2: 'Perseo', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot',
     gate2: 'Olimpo', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Santo Grial', power2: 'Rayo de Zeus', power3: 'Alarde del héroe', says0: 'Todas tus unidades mueven 1 más y ganan 1 de ataque este turno',
@@ -348,7 +348,7 @@ const WORDS = {
   },
   fr: {
     title: 'GUERRE DES RELIQUES', goal: 'Brisez la porte ennemie, ou tenez les trois reliques pendant quatre tours.', how: 'Flèches ou souris pour viser · {Space} ou clic pour choisir, bouger et frapper · {E} finit le tour',
-    resume: '{Space} reprend votre bataille · {N} en commence une autre', keysTitle: '1 à 4 légende · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette bataille',
+    resume: '{Space} reprend votre bataille · {N} en commence une autre', keysTitle: '1 à 4 légende · {← →} difficulté · {?} commandes et règles', giveUp: 'Appuyez sur {G} pour abandonner cette bataille', giveUpSure: 'Appuyez encore sur {G} pour abandonner',
     best: 'VICTOIRE LA PLUS RAPIDE', gentle: 'Doux', even: 'Moyen', fierce: 'Féroce', gentleSays: 'Fonce, manque ses meilleurs coups et gagne moins d’or', evenSays: 'Pèse chaque coup, à armes égales',
     fierceSays: 'Réfléchit à des tours entiers, et à votre réponse', legendary: 'Légendaire', legendarySays: 'Réfléchit dix fois plus que Féroce, et change d’avis pour le mieux', versus: '{a} contre {b}', colon: '{a} : {b}', t0: 'Nordiques', t1: 'Roi Arthur', t2: 'Mythe grec', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'Roi Arthur',
     hero2: 'Persée', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olympe', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Saint Graal', power2: 'Foudre de Zeus', power3: 'Vantardise du héros',
@@ -380,7 +380,7 @@ const WORDS = {
   },
   de: {
     title: 'KRIEG DER RELIKTE', goal: 'Brich das feindliche Tor, oder halte alle drei Relikte vier Runden lang.', how: 'Pfeile oder Maus zum Zielen · {Space} oder Klick zum Wählen, Ziehen und Angreifen · {E} beendet die Runde',
-    resume: '{Space} setzt deine Schlacht fort · {N} beginnt eine neue', keysTitle: '1 bis 4 Legende · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diese Schlacht aufzugeben', best: 'SCHNELLSTER SIEG',
+    resume: '{Space} setzt deine Schlacht fort · {N} beginnt eine neue', keysTitle: '1 bis 4 Legende · {← →} Schwierigkeit · {?} Steuerung und Regeln', giveUp: '{G} drücken, um diese Schlacht aufzugeben', giveUpSure: 'Noch einmal {G} zum Aufgeben', best: 'SCHNELLSTER SIEG',
     gentle: 'Sanft', even: 'Mittel', fierce: 'Grimmig', gentleSays: 'Stürmt los, übersieht seine besten Hiebe und verdient weniger Gold', evenSays: 'Wägt jeden Hieb ab, zu gleichen Bedingungen',
     fierceSays: 'Denkt ganze Runden durch, und deine Antwort darauf', legendary: 'Legendär', legendarySays: 'Denkt zehnmal so lange nach wie Grimmig, und besinnt sich eines Besseren', versus: '{a} gegen {b}', colon: '{a}: {b}', t0: 'Nordisch', t1: 'König Artus', t2: 'Griechisch', t3: 'Beowulf', hero0: 'Sigurd', hero1: 'König Artus',
     hero2: 'Perseus', hero3: 'Beowulf', gate0: 'Midgard', gate1: 'Camelot', gate2: 'Olymp', gate3: 'Heorot', power0: 'Gjallarhorn', power1: 'Heiliger Gral', power2: 'Blitz des Zeus', power3: 'Prahlerei des Helden',
@@ -411,7 +411,7 @@ const WORDS = {
     rule3: 'Deine Einheiten stehen auf runden Sockeln, die gegnerischen auf eckigen mit umgekehrten Schildern. Ein Punkt zeigt, wohin du ziehen kannst, Spitzen zeigen, wen du treffen kannst.',
   },
   zh: {
-    title: '圣物之战', goal: '攻破敌方城门，或占领全部三处圣物并坚守四回合。', how: '方向键或鼠标选择 · {Space} 或点击来选中、移动和攻击 · {E} 结束回合', resume: '{Space} 继续上次的战斗 · {N} 重新开始', keysTitle: '1 到 4 选传说 · {← →} 难度 · {?} 操作与规则', giveUp: '按 {G} 认输，结束这场战斗', best: '最快获胜',
+    title: '圣物之战', goal: '攻破敌方城门，或占领全部三处圣物并坚守四回合。', how: '方向键或鼠标选择 · {Space} 或点击来选中、移动和攻击 · {E} 结束回合', resume: '{Space} 继续上次的战斗 · {N} 重新开始', keysTitle: '1 到 4 选传说 · {← →} 难度 · {?} 操作与规则', giveUp: '按 {G} 认输，结束这场战斗', giveUpSure: '再按一次 {G} 确认认输', best: '最快获胜',
     gentle: '简单', even: '普通', fierce: '困难', legendary: '传奇', gentleSays: '只会猛冲，常错过最佳攻击，金币收入也较少', evenSays: '权衡每一次攻击，条件与你相同', fierceSays: '会推演整个回合，以及你的应对', legendarySays: '思考量是困难的十倍，并不断改进计划', versus: '{a}对阵{b}', colon: '{a}：{b}',
     t0: '北欧', t1: '亚瑟王', t2: '希腊神话', t3: '贝奥武夫', hero0: '齐格鲁德', hero1: '亚瑟王', hero2: '珀尔修斯', hero3: '贝奥武夫', gate0: '米德加尔特', gate1: '卡美洛', gate2: '奥林匹斯', gate3: '鹿厅', power0: '加拉尔号角', power1: '圣杯', power2: '宙斯之雷', power3: '英雄的豪言',
     says0: '本回合所有单位移动力加 1，攻击加 1', says1: '所有单位恢复 3 点生命', says2: '对最强的敌人造成 8 点伤害', says3: '本回合所有单位攻击加 1，并恢复 1 点生命', k_hero: '英雄', k_warrior: '战士', k_spear: '枪兵', k_archer: '弓箭手', k_rider: '骑兵', k_ram: '攻城锤', k_valkyrie: '女武神',
@@ -1636,7 +1636,18 @@ function hexSays(i) {
 }
 const holder = i => say(g.own[i] === undefined ? 'free' : g.own[i] ? 'theirs' : 'yours'), hexes = () => HEX.map(h => hexSays(h.i));
 const myTurn = () => state === 'playing' && !g.side && !scenes.length && !g.over;
-function giveUp() { if (state !== 'paused') return; show('playing'); g.over = { winner: 1, how: 'yield' }; finish(); }
+// Giving up takes a second press, at least 0.4 s after the first. 5 seconds, or leaving the pause screen, takes the
+// question back. A held key or button counts for nothing.
+let givingUp = null;
+function takeBack() { if (!givingUp) return; clearTimeout(givingUp.timer); givingUp = null; fill($('yield'), 'giveUp'); }
+function sureToGiveUp() {
+  if (!givingUp) { givingUp = { at: performance.now(), timer: setTimeout(takeBack, 5000) }; fill($('yield'), 'giveUpSure'); urge(spoken('giveUpSure')); return false; }
+  if (performance.now() - givingUp.at < 400) return false;
+  takeBack(); return true;
+}
+new MutationObserver(() => $('paused').classList.contains('show') || takeBack()).observe($('paused'), { attributeFilter: ['class'] });
+$('yield').addEventListener('keydown', e => { if (e.repeat) e.preventDefault(); });
+function giveUp() { if (state !== 'paused' || !sureToGiveUp()) return; show('playing'); g.over = { winner: 1, how: 'yield' }; finish(); }
 $('yield').onclick = giveUp; addEventListener('keydown', e => { if (e.key.toLowerCase() === 'g' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) giveUp(); });
 
 // ---- Drawing -------------------------------------------------------------------------------------
