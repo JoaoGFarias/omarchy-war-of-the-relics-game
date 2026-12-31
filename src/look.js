@@ -19,9 +19,9 @@ export const atGate = () => nearestFirst(GATES[0]).filter(u => gap(u.at, GATES[0
 // The enemy's turn in short. events: all that happened in it; was: every unit there has been, by id. It leaves out the
 // steps: where they led is told by who can now be struck.
 export function newsOf(events, was) {
-  const of = type => events.filter(e => e.type === type), fallen = of('fall').map(e => was.get(e.id)).filter(Boolean), struck = events.filter(e => e.dealt), hurt = struck.map(e => e.foe), healed = of('heal').map(e => e.id), mine = g.units.filter(u => !u.side);
+  const of = type => events.filter(e => e.type === type), fallen = of('fall').map(e => was.get(e.id)).filter(Boolean), hurt = events.map(e => e.foe), healed = of('heal').map(e => e.id), mine = g.units.filter(u => !u.side);
   return {
     lost: fallen.filter(u => !u.side), fallen: fallen.filter(u => u.side), hurt: mine.filter(u => hurt.includes(u.id)), healed: mine.filter(u => healed.includes(u.id) && !hurt.includes(u.id)),
-    gate: struck.some(e => e.gate === 0), taken: of('claim').map(e => e.at),
+    gate: events.some(e => e.gate === 0), taken: of('claim').map(e => e.at),
   };
 }

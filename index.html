@@ -718,7 +718,7 @@ const put_ = (id, text) => { if ($(id).textContent !== text) $(id).textContent =
     :focus-visible, .by-pad .screen :is(button, select, input, textarea, a):focus { outline: 3px solid var(--bright); outline-offset: 2px; } button.plain { background: none; border: none; padding: 4px 10px; font-size: 18px; } .away { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     #options .row { align-items: center; justify-content: flex-start; margin: 10px 0; padding-left: calc(7.5em + 18px); } #options .row > span { width: 7.5em; margin-left: calc(-7.5em - 18px); text-align: right; margin-inline-end: 8px; } #log { width: min(80vw, 860px); height: 34vh; font: 13px monospace; background: var(--background); color: var(--text); pointer-events: auto; }
     /* Chinese may break after any letter: short labels stay whole, and no line is left with one letter. */
-    button:lang(zh) { font-family: ${_face(true)}; } :is(h1, h2, button, td.key, .row > span, #hud > span):lang(zh) { word-break: keep-all; overflow-wrap: break-word; } :is(p, td):lang(zh) { text-wrap: pretty; }
+    button:lang(zh) { font-family: ${_face(true)}; } :where(h1, h2, button, td.key, .row > span, #hud > span):lang(zh) { word-break: keep-all; overflow-wrap: break-word; } :where(p, td):lang(zh) { text-wrap: pretty; }
     @media (max-height: 640px) { .screen > div { padding: 12px 24px; } .screen h1 { font-size: 34px; margin-bottom: 4px; } .screen p, button { font-size: 15px; } .row { margin: 5px 0 !important; } }
     @media (max-height: 420px) { .screen > div { padding: 6px 16px; max-width: 97vw; } .screen h1 { font-size: 26px; margin: 0 !important; } .screen p, button, button.plain, #help table { font-size: 13px; } .screen p { margin: 2px 0 !important; } button { padding: 3px 10px; } button.plain { padding: 1px 8px; } .row { margin: 4px 0 !important; gap: 6px; } #options .row { gap: 6px 10px; font-size: 13px; } #help table { margin: 2px auto; border-spacing: 14px 1px; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }`; document.head.append(style);
@@ -1148,10 +1148,10 @@ const atGate = () => nearestFirst(GATES[0]).filter(u => gap(u.at, GATES[0]) < 4)
 // The enemy's turn in short. events: all that happened in it; was: every unit there has been, by id. It leaves out the
 // steps: where they led is told by who can now be struck.
 function newsOf(events, was) {
-  const of = type => events.filter(e => e.type === type), fallen = of('fall').map(e => was.get(e.id)).filter(Boolean), struck = events.filter(e => e.dealt), hurt = struck.map(e => e.foe), healed = of('heal').map(e => e.id), mine = g.units.filter(u => !u.side);
+  const of = type => events.filter(e => e.type === type), fallen = of('fall').map(e => was.get(e.id)).filter(Boolean), hurt = events.map(e => e.foe), healed = of('heal').map(e => e.id), mine = g.units.filter(u => !u.side);
   return {
     lost: fallen.filter(u => !u.side), fallen: fallen.filter(u => u.side), hurt: mine.filter(u => hurt.includes(u.id)), healed: mine.filter(u => healed.includes(u.id) && !hurt.includes(u.id)),
-    gate: struck.some(e => e.gate === 0), taken: of('claim').map(e => e.at),
+    gate: events.some(e => e.gate === 0), taken: of('claim').map(e => e.at),
   };
 }
 
@@ -1724,6 +1724,11 @@ function endRound(won, { title, detail } = {}) {
 }
 
 for (const line of document.querySelectorAll('.leave')) line.hidden = history.length <= 1;
+
+// A game with a clock, or that never stands still, says `const pausesAway = () => true;` and pauses when the player
+// turns to another window.
+const _away = () => { if (state === 'playing' && typeof pausesAway === 'function' && pausesAway()) show('paused'); };
+addEventListener('blur', _away); document.addEventListener('visibilitychange', () => { if (document.hidden) _away(); });
 
 // The loop: keys → fixed-step simulation → draw → render. Game rules never run in draw.
 const STEP = 1 / 120, _clock = new THREE.Clock();
