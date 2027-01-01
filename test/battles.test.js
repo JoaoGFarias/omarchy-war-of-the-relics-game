@@ -1,7 +1,6 @@
 // Whole battles between two computer players, from fixed seeds. The recording pins down every order
 // and event, so any change to the rules or the computer shows up. Meant it? Run `npm run record`.
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import * as W from '../src/rules.js';

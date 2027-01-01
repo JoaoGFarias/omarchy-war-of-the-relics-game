@@ -1,5 +1,4 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
+import { test, assert } from '../testlib/soft.js';
 import * as W from '../src/rules.js';
 import { battle, lay, roads, seed } from '../testlib/helpers.js';
 
