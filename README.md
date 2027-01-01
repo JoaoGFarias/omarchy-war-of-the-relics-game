@@ -2,7 +2,7 @@
 
 A turn-based hex strategy game for [Omarchy](https://omarchy.org) Game Vibes. Lead the Norse, King Arthur, the Greeks or Beowulf's Geats across the river, and break the enemy gate or hold all three relics for four turns. It follows your desktop theme, saves your battle as you play, and keeps your fastest win.
 
-A companion to [Four Legends Pinball](https://github.com/JoaoGFarias/omarchy-four-legends-pinball-game).
+A companion to [Four Legends Pinball](https://github.com/lantern-row-games/omarchy-four-legends-pinball-game).
 
 ![The first turn, with Beowulf's army on the left and Sigurd's on the right](screenshot.png)
 
@@ -13,7 +13,7 @@ The [story](docs/STORY.md) and the [walkthrough](docs/WALKTHROUGH.md) give every
 ## Install
 
 ```bash
-omarchy games vibes install https://github.com/JoaoGFarias/omarchy-war-of-the-relics-game.git
+omarchy games vibes install https://github.com/lantern-row-games/omarchy-war-of-the-relics-game.git
 ```
 
 It then appears in Game Vibes as **Four Legends: War of the Relics**.
