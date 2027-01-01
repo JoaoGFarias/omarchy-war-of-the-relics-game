@@ -8,6 +8,8 @@ A companion to [Four Legends Pinball](https://github.com/JoaoGFarias/omarchy-fou
 
 The [story](docs/STORY.md) and the [walkthrough](docs/WALKTHROUGH.md) give everything away. [TECHNICAL.md](docs/TECHNICAL.md) says how it is built.
 
+**[Play in the browser](https://lantern-row-games.github.io/war-of-the-relics/)**, with nothing to install. It needs a keyboard, a mouse or a gamepad.
+
 ## Install
 
 ```bash
