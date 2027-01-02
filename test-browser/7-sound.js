@@ -15,12 +15,13 @@ async () => {
   };
   const kept = name => JSON.parse(localStorage.getItem(`omarchy-game:${T.name}:${name}`));
   const near = (a, b, by) => Math.abs(a - b) <= by;
-  // What the game plays, recorded in memory instead of played. The game believes the sound is running.
+  // What the game plays, recorded in memory instead of played. The game believes the sound is running while `live` is true.
+  let live = true;
   const ears = seconds => {
     const offline = new OfflineAudioContext(2, 48000 * seconds, 48000);
     T.audio = new Proxy(offline, {
       get: (target, name) => {
-        if (name === 'state') return 'running';
+        if (name === 'state') return live ? 'running' : 'suspended';
         if (name === 'resume') return () => {};
         const value = target[name];
         return typeof value === 'function' ? value.bind(target) : value;
@@ -40,12 +41,17 @@ async () => {
   };
   const heard = async (work, seconds = 0.5) => {
     const offline = ears(START + seconds);
+    live = false; // pictures drawn meanwhile add no music or surroundings of their own, however slow the computer
     awake(offline, T.speakers());
     offline.suspend(START).then(() => {
+      live = true;
       work();
+      live = false;
       offline.resume();
     });
-    return offline.startRendering();
+    const all = await offline.startRendering();
+    live = true;
+    return all;
   };
 
   // At full volume a sound is what it was before there were volumes: a compressor and nothing else.

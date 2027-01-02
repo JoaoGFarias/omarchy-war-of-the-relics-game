@@ -122,3 +122,24 @@ const SOUND_LIST = [
   { name: 'Music', each: () => music(130.8, [0, 2, 3, 5, 7, 9, 10], false, true), seconds: 14 },
   { name: 'Music, Fafnir awake', each: () => music(110, [0, 2, 3, 5, 7, 9, 10], true, true), seconds: 14 },
 ];
+
+// Battles that play themselves, each legend in turn. Your side moves as the computer would, a third of a second after the last move.
+let battles = 0;
+let pause = 0;
+const REAL_ROUND = {
+  seconds: 240,
+  begin() {
+    side_ = battles++ % 4;
+    fresh = true;
+    startRound();
+  },
+  step() {
+    if (state !== 'playing' || !myTurn() || scenes.length || g.over) pause = 20;
+    else if (--pause <= 0) {
+      const extra = spend();
+      const order = extra ? null : nextOrder(roads);
+      act(extra ?? (order ? carryOut(order) : endTurn()));
+      dirty = true;
+    }
+  },
+};

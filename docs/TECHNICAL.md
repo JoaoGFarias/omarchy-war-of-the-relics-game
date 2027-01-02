@@ -10,7 +10,6 @@
 | `src/look.js` | The map without seeing it: hex names, and what matters from the last turn |
 | `src/heard.js` | The rules behind the sounds: how a unit goes, how near the river is, how often a bell strikes |
 | `src/scene.js` | The map and the units in 3D |
-| `src/instruments.js` | Tones that glide, air, and voices without words, each with a side and a wait |
 | `src/sounds.js` | Every sound of this game, made of those and of the frame's knocks |
 | `src/play.js` | Input, the computer's turn, acting out events, the panels, saving |
 | `src/moments.js` | What nobody should miss: the camera going near, large news, the light over held relics, falling gates and the last moment of a battle |
@@ -28,6 +27,7 @@
 | `kit.js` | What can be tested without a page: picking the language, joining sentences, colour contrast, the log book, lowering sharpness on a slow computer, lines for a screen reader, the gamepad |
 | `binds.js` | Changing keys and gamepad buttons |
 | `mixer.js` | Volumes, the sound of places and of things that are knocked on. Works without a page |
+| `instruments.js` | Tones that glide, air, voices without words, and places made before they are heard. Works without a page |
 | `base.js` | The 3D renderer and camera, theme colours, saves, language, keys, gamepad, pointer and sound |
 | `aid.js` | Options, the controls screen, screen readers, and what happens when something breaks |
 | `effects.js` | Glow, music, surroundings, knocks and slow motion |
@@ -42,7 +42,7 @@ Each kind (`effects`, `surroundings`, `voices`, `music`) has a volume of its own
 
 There are two places, `river` and `woken`, in `PLACES`. Making one takes a moment, so `warmPlaces` makes both in the title or as soon as the browser allows sound.
 
-**To judge the sounds:** `npm run sounds` makes `sounds.html`, a page with a play button for each, and prints loudness, length and clipping. They are listed in `measure/list.js`. The numbers can't say whether a sound is good: that takes ears, and nobody has listened yet.
+**To judge the sounds:** `npm run sounds` makes `sounds.html`, a page with a play button for each, and prints loudness, length and clipping. They are listed in `measure/list.js`. The last row is the busiest moment of rounds that play themselves (`REAL_ROUND`), and the highest peak in all of them. The numbers can't say whether a sound is good: that takes ears, and nobody has listened yet.
 
 ## State and saves
 

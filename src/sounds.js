@@ -1,4 +1,10 @@
 // ---- Sound: a river, two armies, and a dragon -------------------------------------------------------
+const { tone, air, voice } = createInstruments(kind =>
+  !_muted && _audio?.state === 'running' ? { context: _audio, out: speakers(kind) } : null,
+);
+const warmPlaces = createWarming(
+  (name, layers) => !_muted && _audio?.state === 'running' && !document.hidden && (ambience(name, layers, 1e-6), true),
+);
 const SOUND_KINDS = { effects: 5, surroundings: 5, voices: 5, music: 5 };
 const SOUND_SAMPLES = {
   effects: () => warHorn(g.who[0], 0),

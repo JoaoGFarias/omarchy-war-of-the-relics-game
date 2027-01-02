@@ -1,0 +1,48 @@
+{
+  "src/rules.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "328dd7a9581e",
+    "date": "2027-01-02"
+  },
+  "src/look.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "7f5c44cb5e42",
+    "date": "2027-01-02"
+  },
+  "src/heard.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "e42528549bdd",
+    "date": "2027-01-02"
+  },
+  "src/shared/kit.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "283cf1773a12",
+    "date": "2027-01-02"
+  },
+  "src/shared/binds.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "5d5620cccb13",
+    "date": "2027-01-02"
+  },
+  "src/shared/mixer.js": {
+    "unnoticed": 0,
+    "github": "a7e5b39",
+    "fingerprint": "fbe670ed90ac",
+    "date": "2027-01-02"
+  },
+  "src/shared/instruments.js": {
+    "changes": 117,
+    "failed": 116,
+    "endless": 1,
+    "unnoticed": 0,
+    "limits": 0,
+    "ignored": 0,
+    "fingerprint": "3149c7d0cf2d",
+    "date": "2027-01-02"
+  }
+}
