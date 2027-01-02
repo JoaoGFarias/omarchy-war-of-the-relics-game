@@ -231,7 +231,10 @@ const ENDINGS = {
     once('break', 0, () => breakGate(loser));
     fallGate(loser, ending.t - 0.7);
     if (!calm()) drawDust(at, ending.t - 1);
-    once('crack', 0.6, () => noise(0.35, 0.5, 900));
+    once('crack', 0.6, () => {
+      noise(0.35, 0.5, 900);
+      splinters(14, sideOfHex(at), 0);
+    });
     once('fall', 1, () => {
       thud(0.6);
       if (calm()) return;

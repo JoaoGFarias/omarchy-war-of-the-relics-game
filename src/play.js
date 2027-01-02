@@ -43,6 +43,7 @@ function struck(event) {
   burst(p.x, p.y + 0.6, p.z, event.gate !== undefined ? PALETTE.foreground : PALETTE.red, heavy ? 26 : 14, heavy ? 4 : 3);
   shake = heavy ? 0.22 : 0.08;
   if (!event.left && event.dealt > 4) slow = 0.28;
+  if (event.gate !== undefined) return gateBlow(event.dealt, event.left, event.to);
   noise(heavy ? 0.3 : 0.14, heavy ? 0.35 : 0.22, heavy ? 500 : 1500);
   if (!event.far) sound(620, 0.09, 'triangle', 240, 0.1);
 }
@@ -83,7 +84,7 @@ function act(events) {
         step(0.15, {
           start() {
             turnTo(views.get(event.id), a, b);
-            noise(0.05, 0.07, 700);
+            march(views.get(event.id).kind, event.path[n]);
           },
           run(k) {
             const p = views.get(event.id).group.position;
@@ -125,7 +126,7 @@ function act(events) {
       step(0.4, {
         start() {
           views.get(event.id).tag.style.opacity = 0;
-          sound(240, 0.4, 'sawtooth', 60, 0.09);
+          fallSound(views.get(event.id).kind, sideAt(views.get(event.id).group.position.x));
         },
         run(k) {
           const view = views.get(event.id);
@@ -177,7 +178,7 @@ function act(events) {
           shake = 0.25;
           for (const v of views.values())
             if (v.side === event.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(event.side).color, 9, 2.4);
-          [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05));
+          powerSound(event.side);
         },
       });
     else if (event.type === 'bolt')
@@ -187,7 +188,7 @@ function act(events) {
           bolt.position.set(p.x, 0, p.z);
           bolt.visible = true;
           struck({ ...event, far: true });
-          noise(0.9, 0.5, 900);
+          thunder(event.to);
           shake = 0.5;
         },
         run(k) {
@@ -212,6 +213,7 @@ function act(events) {
           shake = 0.8;
           noise(1.6, 0.5, 300);
           sound(70, 1.4, 'sawtooth', 130, 0.16);
+          roar([62, 74, 128, 96], 1.7, 0.5);
           burst(-1, 0, -9.6, PALETTE.yellow, 70, 5);
         },
         run(k) {
@@ -245,11 +247,10 @@ function act(events) {
           turnSign(whose, event.side);
           if (held?.side === event.side && !g.over) showHold(held);
           if (!event.side) tell(news);
-          if (event.side) sound(196, 0.4, 'triangle', 165, 0.14);
-          else {
-            sound(392, 0.18, 'triangle', 392, 0.14);
-            sound(587, 0.4, 'triangle', 587, 0.1);
-          }
+          warHorn(g.who[event.side], event.side);
+          if (event.side) return;
+          coins(2 + owned(0));
+          wingsInSleep();
         },
       });
   }
@@ -260,8 +261,7 @@ function act(events) {
 // All relics in one hand. The line at the edge stays; its words are read out as it changes.
 function showHold(held) {
   herald(holdText(held), held.side, { seconds: 2.2, big: true });
-  sound(held.side ? 196 : 392, 0.9, 'triangle', held.side ? 185 : 392, 0.14);
-  sound(held.side ? 233 : 587, 1.2, 'triangle', held.side ? 220 : 587, 0.1);
+  holdBell(held);
 }
 
 let foeTurn = []; // what has happened in the enemy's turn so far
@@ -927,6 +927,7 @@ function info(i = cursor) {
 }
 
 let lastInfo = '';
+let hadFavour = null; // whether the power could be called a moment ago; null outside a battle
 let frames = 0;
 function money(mine) {
   const sites = relics.size;
@@ -953,6 +954,8 @@ function money(mine) {
   });
   showShop(shop && mine);
   const able = g.favour[0] >= FAVOUR && !g.boost;
+  if (able && hadFavour === false) favourFull();
+  hadFavour = state === 'playing' ? able : null;
   $('power').disabled = !mine || !able;
   $('power').classList.toggle('call', mine && able);
   put_('power-name', powerName(0));
@@ -1083,6 +1086,7 @@ function draw(dt) {
   stirLand(dt);
   drawBeams(dt);
   drawEnding(dt);
+  hearLand(playing || state === 'title' || state === 'ending');
   music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
   if (!calm()) {

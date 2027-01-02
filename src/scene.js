@@ -679,6 +679,7 @@ function addView(unit) {
     group,
     body,
     side: unit.side,
+    kind: unit.kind,
     hp: unit.hp,
     max: KIND[unit.kind].hp,
     tag: tag(unit.side ? 'them' : 'us', unit.kind, tale(unit.side).color),

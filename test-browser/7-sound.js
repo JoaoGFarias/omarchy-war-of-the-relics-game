@@ -67,6 +67,9 @@ async () => {
   };
   awake(old, press);
   tone(old, press, 0.15);
+  // The title has music and a place of its own: they are off while the two are compared.
+  const quiet = { ...T.volumes() };
+  Object.assign(T.volumes(), { music: 0, surroundings: 0 });
   const was = (await old.startRendering()).getChannelData(0);
   const is = (await heard(() => T.sound(440, 0.12, 'square', 880))).getChannelData(0);
   const apart = was.reduce((most, v, i) => Math.max(most, Math.abs(v - is[i])), 0);
@@ -78,6 +81,8 @@ async () => {
   });
   out.neverClips = peak(crowd) > 0.8 && peak(crowd) <= 1;
   if (!out.neverClips) errs.push(`many sounds at once reach ${peak(crowd)}`);
+
+  Object.assign(T.volumes(), quiet);
 
   // The options.
   key('o', 'KeyO');
@@ -162,5 +167,22 @@ async () => {
   key('Escape');
   await until(() => T.state === 'title');
   localStorage.removeItem(`omarchy-game:${T.name}:volumes`);
+  // Some turns of a battle with the sound running, and each power once: everything is played, and nothing breaks.
+  const offline = ears(2);
+  key('n', 'KeyN');
+  await until(() => T.state === 'playing');
+  let powers = 0;
+  for (let n = 0; n < 2500 && T.state === 'playing' && (powers < 4 || T.g.turn < 8); n++) {
+    if (T.mine() && powers < 4 && T.g.turn > powers) {
+      T.g.who[0] = powers;
+      T.g.favour[0] = 9;
+      T.power();
+      if (T.g.favour[0] < 9) powers++;
+    } else if (T.mine()) T.auto();
+    T.tick(30);
+    if (n % 40 === 0) await wait(0);
+  }
+  out.powers = powers === 4;
+  out.battleHeard = peak(await offline.startRendering()) > 0.05;
   return JSON.stringify({ ok: !errs.length && Object.values(out).every(Boolean), out, errs });
 }

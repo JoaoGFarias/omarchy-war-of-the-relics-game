@@ -40,6 +40,7 @@ window.T = {
     return marks;
   },
   goTo,
+  power: callPower,
   hexes,
   placeAt,
   PRICE,

@@ -3769,6 +3769,31 @@ function holding() {
   const side = [0, 1].find(s => owned(s) === sites);
   return side === undefined ? null : { side, left: HOLD - g.hold[side] };
 }
+// ---- What is heard, and why: the rules behind the sounds ----------------------------------------------
+
+// From which side a place on the map is heard: -0.7 at the left edge to 0.7 at the right.
+const sideAt = x => x / 15;
+const sideOfHex = i => sideAt(HEX[i].x);
+// How a unit goes: on wings, hooves, wheels, by oar over a river, or on its feet.
+function gaitOf(kind, land) {
+  if (KIND[kind].fly) return 'wings';
+  if (kind === 'rider') return 'hooves';
+  if (kind === 'ram') return 'wheels';
+  return land === 'water' ? 'oars' : 'feet';
+}
+
+// The river is loudest beside the water, and never quite gone: 1 down to 0.4, by how far the cursor is from it.
+function riverLoud(i) {
+  const far = Math.min(...HEX.filter(h => g.land[h.i] === 'water').map(h => gap(h.i, i)));
+  return Math.max(0.4, 1 - Math.max(0, far - 1) * 0.12);
+}
+
+// The more a gate has suffered, the more wood flies off.
+const splintersOf = left => 1 + Math.round((1 - left / GATE_HP) * 6);
+// The bell for who holds every relic: once as the last is taken, and four times when one turn is left.
+const strokesOf = held => HOLD - held.left + 1;
+// Fafnir in his sleep: how often his wings beat as a turn begins. More often the nearer he is to waking, 0 while he is quiet or up.
+const wingBeats = () => (g.woken ? 0 : Math.max(0, 3 - Math.max(0, WAKES - g.turn)));
 // ---- Glow, music and slow motion -----------------------------------------------------------------
 let composer = null;
 let slow = 0;
@@ -4682,6 +4707,7 @@ function addView(unit) {
     group,
     body,
     side: unit.side,
+    kind: unit.kind,
     hp: unit.hp,
     max: KIND[unit.kind].hp,
     tag: tag(unit.side ? 'them' : 'us', unit.kind, tale(unit.side).color),
@@ -4867,8 +4893,380 @@ function resized() {
     e.style.top = `${(((1 - p.y) / 2) * innerHeight).toFixed(1)}px`;
   });
 }
-// ---- Sound -----------------------------------------------------------------------------------------
+// ---- Instruments: tones that glide, air, and voices --------------------------------------------------
+// Made while they play, like sound() and noise() in the frame, but they have a side (pan: -1 left to 1 right), a wait in seconds and
+// a shape. Every one goes through speakers(kind), so the volumes count. They take their chance from Math.random, never from the game's.
+const canPlay = () => !_muted && _audio?.state === 'running';
+
+// A way out for one sound: from silence to volume in `attack`, held until `hold` of its time, and to silence at the end.
+function wayOut({ seconds, volume, pan = 0, wait = 0, attack = 0.008, hold = 0, kind = 'effects' }) {
+  const t = _audio.currentTime + wait;
+  const gain = _audio.createGain();
+  const side = _audio.createStereoPanner();
+  const held = Math.max(attack, hold * seconds);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(volume, t + attack);
+  if (held > attack) gain.gain.setValueAtTime(volume, t + held);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+  side.pan.value = pan;
+  gain.connect(side).connect(speakers(kind));
+  return { t, gain };
+}
+
+// A value that goes through a list evenly: [200, 300, 100].
+function through(param, values, t, seconds) {
+  const list = [values].flat();
+  param.setValueAtTime(list[0], t);
+  list.slice(1).forEach((v, n) => param.exponentialRampToValueAtTime(v, t + (seconds * (n + 1)) / (list.length - 1)));
+}
+
+// A tone. pitch: Hz, or a list it glides through. dull: a lowpass in Hz, or a list. shake: [how often, by what share of the pitch].
+function tone(pitch, seconds, { type = 'triangle', dull = null, shake = null, ...how } = {}) {
+  if (!canPlay()) return;
+  const { t, gain } = wayOut({ volume: 0.1, ...how, seconds });
+  const osc = _audio.createOscillator();
+  osc.type = type;
+  through(osc.frequency, pitch, t, seconds);
+  if (shake) tremble(osc.detune, shake, t, seconds);
+  if (dull) {
+    const filter = _audio.createBiquadFilter();
+    through(filter.frequency, dull, t, seconds);
+    osc.connect(filter).connect(gain);
+  } else osc.connect(gain);
+  osc.start(t);
+  osc.stop(t + seconds);
+}
+
+function tremble(detune, [often, share], t, seconds) {
+  const wave = _audio.createOscillator();
+  const depth = _audio.createGain();
+  wave.frequency.value = often;
+  depth.gain.value = share * 1200;
+  wave.connect(depth).connect(detune);
+  wave.start(t);
+  wave.stop(t + seconds);
+}
+
+let _air = null; // two seconds of noise, made once
+function airSource(t, seconds) {
+  if (!_air) {
+    _air = _audio.createBuffer(1, _audio.sampleRate * 2, _audio.sampleRate);
+    const data = _air.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const source = _audio.createBufferSource();
+  source.buffer = _air;
+  source.loop = true;
+  source.start(t, Math.random() * 2);
+  source.stop(t + seconds);
+  return source;
+}
+
+// Air around a pitch: wind, water, cloth, tyres. pitch: Hz, or a list it goes through. narrow: 0.5 is wide, 10 nearly a tone.
+function air(pitch, seconds, { narrow = 0.8, ...how } = {}) {
+  if (!canPlay()) return;
+  const { t, gain } = wayOut({ volume: 0.1, ...how, seconds });
+  const filter = _audio.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.Q.value = narrow;
+  through(filter.frequency, pitch, t, seconds);
+  airSource(t, seconds).connect(filter).connect(gain);
+}
+
+// A voice without words: a buzz, as from a throat, through the three rooms of a mouth. vowels: which it goes through, 'ao' or 'i'.
+// size: above 1 is a smaller head. rough: how hoarse, 0 to 1. breath: how much air.
+const MOUTH = { a: [750, 1150, 2500], e: [500, 1850, 2550], i: [290, 2250, 3000], o: [520, 880, 2450], u: [320, 800, 2250] };
+function voice(vowels, pitch, seconds, { size = 1, rough = 0, breath = 0.12, shake = [5.5, 0.015], ...how } = {}) {
+  if (!canPlay()) return;
+  const { t, gain } = wayOut({ volume: 0.1, attack: 0.03, hold: 0.55, kind: 'voices', ...how, seconds });
+  const throat = _audio.createOscillator();
+  const wind = _audio.createGain();
+  throat.type = 'sawtooth';
+  through(throat.frequency, pitch, t, seconds);
+  tremble(throat.detune, shake, t, seconds);
+  if (rough) tremble(throat.detune, [37, rough * 0.12], t, seconds);
+  wind.gain.value = breath;
+  airSource(t, seconds).connect(wind);
+  const mouths = [...vowels].map(v => MOUTH[v]);
+  [1.6, 1, 0.5].forEach((loud, n) => {
+    const room = _audio.createBiquadFilter();
+    const share = _audio.createGain();
+    room.type = 'bandpass';
+    room.Q.value = 6 + n * 3;
+    through(
+      room.frequency,
+      mouths.map(m => m[n] * size),
+      t,
+      seconds,
+    );
+    share.gain.value = loud;
+    throat.connect(room);
+    wind.connect(room);
+    room.connect(share).connect(gain);
+  });
+  throat.start(t);
+  throat.stop(t + seconds);
+}
+
+// Places are made when they are first heard, which takes long enough to be seen. So each is made while nothing moves yet, one for each
+// picture: as soon as there is sound, in the title or in the first moments of a round. True once all are there.
+const _warm = new Set();
+function warmPlaces(places) {
+  const next = Object.keys(places).find(name => !_warm.has(name));
+  if (!next) return true;
+  if (!canPlay() || document.hidden) return false;
+  ambience(next, places[next], 1e-6);
+  _warm.add(next);
+  return false;
+}
+// ---- Sound: a river, two armies, and a dragon -------------------------------------------------------
 const SOUND_KINDS = { effects: 5, surroundings: 5, voices: 5, music: 5 };
+const SOUND_SAMPLES = {
+  effects: () => warHorn(g.who[0], 0),
+  voices: () => cheer(0),
+};
+
+const RIVER = [
+  { kind: 'hiss', low: 900, high: 180, volume: 0.009, sway: [5, 0.35] }, // the stream
+  { kind: 'hiss', low: 4200, high: 1400, volume: 0.0035, sway: [7, 0.7] }, // over the stones
+  { kind: 'drops', times: 60, tone: [420, 1300], decay: 38, volume: 0.007 }, // it gurgles
+];
+const PLACES = {
+  river: RIVER,
+  // Once Fafnir is awake a wind goes over the land.
+  woken: [
+    ...RIVER,
+    { kind: 'hiss', low: 420, high: 110, volume: 0.014, sway: [3, 0.85] },
+    { kind: 'hiss', low: 1100, high: 600, volume: 0.004, sway: [2, 0.95] },
+  ],
+};
+
+function hearLand(on) {
+  if (warmPlaces(PLACES)) ambience(g.woken ? 'woken' : 'river', PLACES[g.woken ? 'woken' : 'river'], on && riverLoud(cursor));
+}
+
+// ---- Who marches -----------------------------------------------------------------------------------
+const BOOT = { hit: [0.8, 95, 1100], rings: [], thump: [150, 70, 0.8, 52] };
+const HOOF = {
+  hit: [0.5, 480, 4200],
+  rings: [
+    [690, 0.8, 60],
+    [1380, 0.45, 85],
+  ],
+  thump: [160, 85, 0.6, 46],
+};
+
+// How heavy, how high, and what hangs on them.
+const FEET = {
+  hero: [1.25, 0.85, 'mail'],
+  knight: [1.1, 0.9, 'mail'],
+  warrior: [1, 1],
+  spear: [0.9, 1.05, 'staff'],
+  archer: [0.6, 1.35],
+  crew: [1, 0.95],
+};
+
+const GAIT = {
+  feet(kind, pan) {
+    const [heavy, pitch, more] = FEET[kind];
+    for (const wait of [0, 0.075]) {
+      knockOn(BOOT, { volume: 0.06 * heavy, pitch, pan, wait });
+      knockOn(BOOT, { volume: 0.03 * heavy, pitch: pitch * 1.2, pan, wait: wait + 0.02 + Math.random() * 0.02 }); // not one man, a company
+    }
+    if (more === 'mail') knockOn('brass', { volume: 0.02, pitch: 1.5, pan, wait: 0.03 });
+    if (more === 'staff') knockOn('wood', { volume: 0.035, pitch: 0.9, pan, wait: 0.075 });
+  },
+  hooves(_, pan) {
+    for (const [n, wait] of [0, 0.035, 0.09].entries())
+      knockOn(HOOF, { volume: [0.05, 0.055, 0.085][n], pitch: [1.1, 1.2, 0.92][n], pan, wait });
+  },
+  wheels(_, pan) {
+    air([110, 90], 0.2, { volume: 0.2, pan });
+    tone([310, 250, 290], 0.17, { type: 'sawtooth', dull: 900, shake: [31, 0.03], volume: 0.022, pan, attack: 0.03 });
+    knockOn('wood', { volume: 0.06, pitch: 0.55, pan, wait: 0.06 });
+  },
+  wings(kind, pan) {
+    const big = kind === 'fafnir' ? 0.4 : kind === 'pegasus' ? 1 : 1.5;
+    air([260 * big, 900 * big, 300 * big], 0.22, { volume: big < 1 ? 0.8 : 0.22, pan, attack: 0.07 });
+  },
+  oars(_, pan) {
+    air([500, 1500, 700], 0.2, { volume: 0.12, pan, attack: 0.04 });
+    knockOn('wood', { volume: 0.05, pitch: 0.75, pan });
+    tone([420, 760], 0.07, { type: 'sine', volume: 0.05, pan, wait: 0.11 });
+  },
+};
+
+// One hex further. What grows or lies there is heard under all who don't fly.
+function march(kind, i) {
+  const land = g.land[i];
+  const pan = sideOfHex(i);
+  const gait = gaitOf(kind, land);
+  GAIT[gait](kind, pan);
+  if (gait === 'wings') return;
+  if (land === 'forest') air([3200, 5200], 0.14, { volume: 0.07, pan, attack: 0.03 });
+  if (land === 'hill') for (const wait of [0.05, 0.1]) knockOn('stone', { volume: 0.05, pitch: 0.7 + Math.random() * 0.4, pan, wait });
+}
+
+// ---- A gate ----------------------------------------------------------------------------------------
+const TIMBER = {
+  hit: [0.5, 160, 900],
+  rings: [
+    [98, 0.9, 11],
+    [171, 0.6, 16],
+    [263, 0.4, 24],
+  ],
+  thump: [95, 46, 1, 13],
+};
+
+function splinters(count, pan, wait = 0.06) {
+  for (let n = 0; n < count; n++)
+    knockOn('wood', {
+      volume: 0.05 + Math.random() * 0.07,
+      pitch: 1.2 + Math.random() * 1.1,
+      pan,
+      wait: wait + n * 0.035 + Math.random() * 0.03,
+    });
+}
+
+function gateBlow(dealt, left, i) {
+  const pan = sideOfHex(i);
+  knockOn(TIMBER, { volume: 0.2 + Math.min(0.12, dealt * 0.012), pan });
+  splinters(splintersOf(left), pan);
+}
+
+// ---- Horns, a bell, coins ---------------------------------------------------------------------------
+// Each legend has a horn of its own, and two notes.
+const HORNS = [
+  { notes: [147, 196], type: 'sawtooth', dull: [300, 1100, 700], shake: [6, 0.006] }, // Norse: a long bronze lur
+  { notes: [392, 587], type: 'sawtooth', dull: [1200, 3600, 2400], shake: [5, 0.003] }, // King Arthur: a herald's trumpet
+  { notes: [440, 415], type: 'square', loud: 0.55, dull: [1500, 2600, 1900], shake: [7, 0.012] }, // Greek myth: a reed
+  { notes: [131, 117], type: 'sawtooth', dull: [220, 620, 380], shake: [4, 0.012], breath: 0.05 }, // Beowulf: an ox horn, more air than brass
+];
+function warHorn(legend, side) {
+  const { notes, breath = 0, loud = 1, type, dull, shake } = HORNS[legend];
+  const pan = side ? 0.5 : -0.5;
+  const far = side ? 0.7 : 1; // the enemy's comes from across the land
+  notes.forEach((hz, n) => {
+    const how = { volume: (n ? 0.13 : 0.11) * far * loud, pan, wait: n * 0.19, attack: 0.03, hold: 0.5 };
+    const long = n ? 0.55 : 0.2;
+    tone(hz, long, { ...how, type, dull: dull.map(v => v * far), shake });
+    tone(hz * 2.003, long, { ...how, type, dull: dull.map(v => v * far), volume: how.volume * 0.3 });
+    if (breath) air(hz * 4, long, { ...how, volume: breath });
+  });
+}
+
+// One stroke for each turn all relics were held, and one for the taking. The enemy's bell is lower, and cracked.
+function holdBell(held) {
+  const root = held.side ? 196 : 392;
+  const parts = held.side ? [1, 1.19, 1.5, 2.07] : [1, 1.2, 1.5, 2, 2.67];
+  for (let n = 0; n < strokesOf(held); n++)
+    parts.forEach((k, m) =>
+      tone(root * k, 1.5 / (1 + m * 0.35), { type: 'sine', volume: 0.12 / (1 + m * 0.5), wait: n * 0.32, attack: 0.004 }),
+    );
+}
+
+const coins = count => {
+  for (let n = 0; n < count; n++) knockOn('brass', { volume: 0.05, pitch: 1.05 + (n % 3) * 0.12, pan: -0.5, wait: 0.75 + n * 0.07 });
+};
+
+const favourFull = () => [784, 988, 1319].forEach((hz, n) => tone(hz, 0.5, { type: 'sine', volume: 0.06, wait: 0.1 + n * 0.09 }));
+
+// ---- The four powers ---------------------------------------------------------------------------------
+const POWERS = [
+  // Gjallarhorn: one endless low note that grows until the whole land has it
+  pan => {
+    for (const [hz, loud] of [
+      [73.5, 0.12],
+      [110, 0.08],
+      [147.6, 0.055],
+    ])
+      tone([hz * 0.94, hz, hz], 2, { type: 'sawtooth', dull: [160, 1500, 500], volume: loud, pan, attack: 0.5, hold: 0.6 });
+  },
+  // Holy Grail: a rim of glass, and a chord that has no beginning
+  pan => {
+    for (const [n, hz] of [523, 659, 784, 1047, 1568].entries())
+      tone(hz, 1.9, {
+        type: 'sine',
+        volume: 0.04,
+        pan: pan * (1 - n / 3),
+        wait: n * 0.07,
+        attack: 0.45,
+        hold: 0.5,
+        shake: [4 + n * 0.6, 0.004],
+      });
+  },
+  // Zeus’s bolt: the air crackles and rises, then the bolt itself
+  pan => {
+    for (let n = 0; n < 16; n++)
+      air(3000 + Math.random() * 4000, 0.03, {
+        volume: 0.05 + n * 0.012,
+        pan: Math.random() * 1.2 - 0.6,
+        wait: 1.05 * (1 - ((16 - n) / 16) ** 1.6),
+      });
+    tone([90, 760], 1.08, { type: 'sawtooth', dull: [200, 2400], volume: 0.06, pan, attack: 0.7 });
+  },
+  // Hero’s boast: three blows on the shields, and a shout from all
+  pan => {
+    for (const wait of [0, 0.26, 0.52]) {
+      knockOn(TIMBER, { volume: 0.3, pitch: 2.1, pan, wait });
+      knockOn('brass', { volume: 0.1, pitch: 0.5, pan, wait });
+    }
+    cheer(pan, 0.62);
+  },
+];
+const powerSound = side => POWERS[g.who[side]](side ? 0.4 : -0.4);
+function thunder(i) {
+  const pan = sideOfHex(i);
+  noise(0.9, 0.5, 900);
+  air(5200, 0.12, { volume: 0.4, pan, attack: 0.002 });
+  air([180, 60], 1.9, { volume: 0.9, pan, wait: 0.1, attack: 0.06 });
+}
+
+// ---- Voices ------------------------------------------------------------------------------------------
+const RANKS = [112, 131, 148, 171, 196, 236];
+function cheer(pan, wait = 0) {
+  for (const [n, hz] of RANKS.entries())
+    voice('eo', [hz * 1.25, hz * 1.5, hz * 1.3], 0.5 + Math.random() * 0.12, {
+      volume: 0.08,
+      rough: 0.3,
+      size: 0.94 + n * 0.03,
+      pan: pan + (n - 2.5) * 0.1,
+      wait: wait + Math.random() * 0.05,
+    });
+}
+
+// A hero falls, and the ranks see it. A low, long oh.
+function mourn(pan) {
+  for (const [n, hz] of RANKS.entries())
+    voice('ou', [hz * 1.12, hz * 1.06, hz * 0.8], 1 + Math.random() * 0.4, {
+      volume: 0.05,
+      size: 0.92 + n * 0.03,
+      pan: clamp(pan + (n - 2.5) * 0.14, -1, 1),
+      wait: 0.1 + Math.random() * 0.16,
+      attack: 0.12,
+    });
+}
+
+// ---- Fafnir ------------------------------------------------------------------------------------------
+// In the turns before he wakes: wings, far up in the middle.
+function wingsInSleep() {
+  const beats = wingBeats();
+  for (let n = 0; n < beats; n++) air([70, 260, 80], 0.5, { volume: 0.22 + beats * 0.1, wait: 0.95 + n * 0.5, attack: 0.18 });
+}
+
+function roar(pitch, seconds, volume, pan = 0) {
+  voice('oau', pitch, seconds, { volume, size: 0.55, rough: 1, breath: 0.5, pan, kind: 'effects', attack: 0.08 });
+}
+
+// Whoever falls.
+function fallSound(kind, pan) {
+  if (kind === 'fafnir') {
+    roar([95, 120, 42], 1.9, 0.35, pan);
+    return air([300, 60], 1.4, { volume: 0.6, pan, wait: 0.3, attack: 0.1 });
+  }
+  sound(240, 0.4, 'sawtooth', 60, 0.09);
+  if (kind === 'hero') mourn(pan);
+}
 // ---- Names ---------------------------------------------------------------------------------------
 const heroOf = side => (side === 2 ? say('k_fafnir') : say(`hero${g.who[side]}`));
 const nameOf = unit => (unit.kind === 'hero' ? heroOf(unit.side) : say(`k_${unit.kind}`));
@@ -4914,6 +5312,7 @@ function struck(event) {
   burst(p.x, p.y + 0.6, p.z, event.gate !== undefined ? PALETTE.foreground : PALETTE.red, heavy ? 26 : 14, heavy ? 4 : 3);
   shake = heavy ? 0.22 : 0.08;
   if (!event.left && event.dealt > 4) slow = 0.28;
+  if (event.gate !== undefined) return gateBlow(event.dealt, event.left, event.to);
   noise(heavy ? 0.3 : 0.14, heavy ? 0.35 : 0.22, heavy ? 500 : 1500);
   if (!event.far) sound(620, 0.09, 'triangle', 240, 0.1);
 }
@@ -4954,7 +5353,7 @@ function act(events) {
         step(0.15, {
           start() {
             turnTo(views.get(event.id), a, b);
-            noise(0.05, 0.07, 700);
+            march(views.get(event.id).kind, event.path[n]);
           },
           run(k) {
             const p = views.get(event.id).group.position;
@@ -4996,7 +5395,7 @@ function act(events) {
       step(0.4, {
         start() {
           views.get(event.id).tag.style.opacity = 0;
-          sound(240, 0.4, 'sawtooth', 60, 0.09);
+          fallSound(views.get(event.id).kind, sideAt(views.get(event.id).group.position.x));
         },
         run(k) {
           const view = views.get(event.id);
@@ -5048,7 +5447,7 @@ function act(events) {
           shake = 0.25;
           for (const v of views.values())
             if (v.side === event.side) burst(v.group.position.x, 0.5, v.group.position.z, tale(event.side).color, 9, 2.4);
-          [220, 330, 440].forEach(f => sound(f, 0.9, 'sawtooth', f, 0.05));
+          powerSound(event.side);
         },
       });
     else if (event.type === 'bolt')
@@ -5058,7 +5457,7 @@ function act(events) {
           bolt.position.set(p.x, 0, p.z);
           bolt.visible = true;
           struck({ ...event, far: true });
-          noise(0.9, 0.5, 900);
+          thunder(event.to);
           shake = 0.5;
         },
         run(k) {
@@ -5083,6 +5482,7 @@ function act(events) {
           shake = 0.8;
           noise(1.6, 0.5, 300);
           sound(70, 1.4, 'sawtooth', 130, 0.16);
+          roar([62, 74, 128, 96], 1.7, 0.5);
           burst(-1, 0, -9.6, PALETTE.yellow, 70, 5);
         },
         run(k) {
@@ -5116,11 +5516,10 @@ function act(events) {
           turnSign(whose, event.side);
           if (held?.side === event.side && !g.over) showHold(held);
           if (!event.side) tell(news);
-          if (event.side) sound(196, 0.4, 'triangle', 165, 0.14);
-          else {
-            sound(392, 0.18, 'triangle', 392, 0.14);
-            sound(587, 0.4, 'triangle', 587, 0.1);
-          }
+          warHorn(g.who[event.side], event.side);
+          if (event.side) return;
+          coins(2 + owned(0));
+          wingsInSleep();
         },
       });
   }
@@ -5131,8 +5530,7 @@ function act(events) {
 // All relics in one hand. The line at the edge stays; its words are read out as it changes.
 function showHold(held) {
   herald(holdText(held), held.side, { seconds: 2.2, big: true });
-  sound(held.side ? 196 : 392, 0.9, 'triangle', held.side ? 185 : 392, 0.14);
-  sound(held.side ? 233 : 587, 1.2, 'triangle', held.side ? 220 : 587, 0.1);
+  holdBell(held);
 }
 
 let foeTurn = []; // what has happened in the enemy's turn so far
@@ -5798,6 +6196,7 @@ function info(i = cursor) {
 }
 
 let lastInfo = '';
+let hadFavour = null; // whether the power could be called a moment ago; null outside a battle
 let frames = 0;
 function money(mine) {
   const sites = relics.size;
@@ -5824,6 +6223,8 @@ function money(mine) {
   });
   showShop(shop && mine);
   const able = g.favour[0] >= FAVOUR && !g.boost;
+  if (able && hadFavour === false) favourFull();
+  hadFavour = state === 'playing' ? able : null;
   $('power').disabled = !mine || !able;
   $('power').classList.toggle('call', mine && able);
   put_('power-name', powerName(0));
@@ -5954,6 +6355,7 @@ function draw(dt) {
   stirLand(dt);
   drawBeams(dt);
   drawEnding(dt);
+  hearLand(playing || state === 'title' || state === 'ending');
   music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
   if (!calm()) {
@@ -6202,7 +6604,10 @@ const ENDINGS = {
     once('break', 0, () => breakGate(loser));
     fallGate(loser, ending.t - 0.7);
     if (!calm()) drawDust(at, ending.t - 1);
-    once('crack', 0.6, () => noise(0.35, 0.5, 900));
+    once('crack', 0.6, () => {
+      noise(0.35, 0.5, 900);
+      splinters(14, sideOfHex(at), 0);
+    });
     once('fall', 1, () => {
       thud(0.6);
       if (calm()) return;
