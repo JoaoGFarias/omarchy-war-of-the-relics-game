@@ -45,7 +45,7 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 | I | Read out where things stand |
 | O | Options, when paused or on the title |
 | Esc / P | Pause |
-| M | Sound on or off |
+| M | Sound on or off. The volumes are in the options |
 | ? | Help, from the title or pause screen |
 
 Every key and every gamepad button can be changed, in the options (`O`) under Controls: two keys and one button for each action. If something else already had the key, the two swap. Button names follow the gamepad: PlayStation, Xbox, Nintendo, or numbers for any other. `Esc` always pauses.

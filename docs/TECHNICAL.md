@@ -24,9 +24,10 @@
 | --- | --- |
 | `kit.js` | What can be tested without a page: picking the language, joining sentences, colour contrast, the log book, lowering sharpness on a slow computer, lines for a screen reader, the gamepad |
 | `binds.js` | Changing keys and gamepad buttons |
+| `mixer.js` | Volumes, the sound of places and of things that are knocked on. Works without a page |
 | `base.js` | The 3D renderer and camera, theme colours, saves, language, keys, gamepad, pointer and sound |
 | `aid.js` | Options, the controls screen, screen readers, and what happens when something breaks |
-| `effects.js` | Glow, music and slow motion |
+| `effects.js` | Glow, music, surroundings, knocks and slow motion |
 | `loop.js` | Screens, rounds and the loop: keys, then the game's steps, then the picture |
 | `log.js`, `words.js` | The log, and the texts every game shares |
 
@@ -34,7 +35,7 @@
 
 The battle is one plain object, `g` in `rules.js`. `use(battle)` chooses the one the rules work on. Actions change `g` and return events for the drawing to act out. The computer at Fierce and Legendary plays turns on a copy of `g`, one try per step so the picture goes on.
 
-Saves are in the browser's storage under `omarchy-game:war-of-the-relics:`. `state` is the whole battle, removed when it ends. `legend` and `level` keep the choices, `fastest` the best win per level (`best` is an older single value). The shared frame keeps language, comfort, sound, keys and a log.
+Saves are in the browser's storage under `omarchy-game:war-of-the-relics:`. `state` is the whole battle, removed when it ends. `legend` and `level` keep the choices, `fastest` the best win per level (`best` is an older single value). The shared frame keeps language, comfort, sound, volumes, keys and a log.
 
 ## Adding content
 

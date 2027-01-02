@@ -1,6 +1,18 @@
 window.T = {
   show,
   calm,
+  set audio(context) {
+    _audio = context;
+    _places = null;
+    score_.bus = null;
+  },
+  get muted() {
+    return _muted;
+  },
+  speakers,
+  sound,
+  noise,
+  volumes,
   name: NAME,
   words: WORDS[LANG],
   end() {
