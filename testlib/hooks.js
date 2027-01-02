@@ -6,6 +6,9 @@ window.T = {
     _places = null;
     score_.bus = null;
   },
+  get sinceEnd() {
+    return sinceEnd();
+  },
   get muted() {
     return _muted;
   },

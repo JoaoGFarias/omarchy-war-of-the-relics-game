@@ -122,10 +122,11 @@ async () => {
   await begin();
   out.whole = !T.gate(1).userData.parts && T.near === 0;
   await gateFalls();
-  const t = performance.now();
-  await wait(700);
+  await until(() => T.sinceEnd > 0.65); // by the game's clock, which falls behind on a slow computer: a key does not count before 0.6
+  out.skips = T.state === 'ending';
   key(' ', 'Space');
-  out.skips = (await until(() => T.state === 'won')) && performance.now() - t < 2200;
+  await frames(6);
+  out.skips &&= T.state === 'won';
 
   // The other ways to end: each has its moment, and its page.
   for (const how of ['relics', 'army', 'yield'])
