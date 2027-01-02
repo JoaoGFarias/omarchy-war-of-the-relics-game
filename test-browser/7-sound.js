@@ -168,6 +168,7 @@ async () => {
   await until(() => T.state === 'title');
   localStorage.removeItem(`omarchy-game:${T.name}:volumes`);
   // Some turns of a battle with the sound running, and each power once: everything is played, and nothing breaks.
+  Object.assign(T.volumes(), quiet); // as loud as at first
   const offline = ears(2);
   key('n', 'KeyN');
   await until(() => T.state === 'playing');
