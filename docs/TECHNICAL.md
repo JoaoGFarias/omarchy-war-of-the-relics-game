@@ -8,13 +8,16 @@
 | --- | --- |
 | `src/rules.js` | The hex map, units, moving, fighting, turns, Fafnir, recruits, powers and the computer player |
 | `src/look.js` | The map without seeing it: hex names, and what matters from the last turn |
+| `src/heard.js` | The rules behind the sounds: how a unit goes, how near the river is, how often a bell strikes |
 | `src/scene.js` | The map and the units in 3D |
+| `src/instruments.js` | Tones that glide, air, and voices without words, each with a side and a wait |
+| `src/sounds.js` | Every sound of this game, made of those and of the frame's knocks |
 | `src/play.js` | Input, the computer's turn, acting out events, the panels, saving |
 | `src/moments.js` | What nobody should miss: the camera going near, large news, the light over held relics, falling gates and the last moment of a battle |
 | `src/words.js` | All texts of this game |
 | `src/page.html` | The page and its styles |
 
-`rules.js` and `look.js` draw nothing and are tested.
+`rules.js`, `look.js` and `heard.js` draw nothing and are tested.
 
 ## The shared frame
 
@@ -31,6 +34,16 @@
 | `loop.js` | Screens, rounds and the loop: keys, then the game's steps, then the picture |
 | `log.js`, `words.js` | The log, and the texts every game shares |
 
+## Sound
+
+Everything is made by code while it plays. Nothing that matters is told by sound alone. Sounds take their chance from `Math.random`, never from the battle's `random()`.
+
+Each kind (`effects`, `surroundings`, `voices`, `music`) has a volume of its own, in steps from 0 (off) to 5, saved as `volumes`. `speakers(kind)` is where a sound goes in; after it come a compressor, a curve that keeps everything below 1, and the volume of everything. At full volume a sound is what it was before there were volumes: `test-browser/7-sound.js` compares the two.
+
+There are two places, `river` and `woken`, in `PLACES`. Making one takes a moment, so `warmPlaces` makes both in the title or as soon as the browser allows sound.
+
+**To judge the sounds:** `npm run sounds` makes `sounds.html`, a page with a play button for each, and prints loudness, length and clipping. They are listed in `measure/list.js`. The numbers can't say whether a sound is good: that takes ears, and nobody has listened yet.
+
 ## State and saves
 
 The battle is one plain object, `g` in `rules.js`. `use(battle)` chooses the one the rules work on. Actions change `g` and return events for the drawing to act out. The computer at Fierce and Legendary plays turns on a copy of `g`, one try per step so the picture goes on.
@@ -44,7 +57,7 @@ A unit is an entry in `KIND`, with `k_` and `n_` texts in six languages and in `
 ## Tests
 
 - `npm test`: checks that `index.html` is up to date, then unit tests. Some battles are compared with recordings; `npm run record` makes new ones.
-- `npm run coverage`: 100% of lines, branches and functions of `rules.js`, `look.js` and two shared files.
+- `npm run coverage`: 100% of lines, branches and functions of `rules.js`, `look.js`, `heard.js` and three shared files.
 - `npm run mutation`: fails if a change to them goes unnoticed. Needs Node 24 or newer.
 - `npm run browser`: plays in a headless browser. Needs `playwright-cli`.
 

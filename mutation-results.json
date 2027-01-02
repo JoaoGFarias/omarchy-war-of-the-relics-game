@@ -1,0 +1,12 @@
+{
+  "src/heard.js": {
+    "changes": 50,
+    "failed": 50,
+    "endless": 0,
+    "unnoticed": 0,
+    "limits": 0,
+    "ignored": 0,
+    "fingerprint": "e42528549bdd",
+    "date": "2027-01-02"
+  }
+}
