@@ -4,6 +4,8 @@ Numbers are MAJOR.MINOR.PATCH. MAJOR: something saved or shared from before no l
 
 ## Next
 
+## 1.1.0 (2027-01-02)
+
 - Every kind of unit has its own shape, and the hero a larger base with a golden edge.
 - Labels are smaller and no longer cover each other or the units beside them. Trees leave the front of a hex open.
 - The sign that says whose turn it is is small and at the edge.
