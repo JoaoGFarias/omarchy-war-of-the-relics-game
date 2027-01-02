@@ -3,7 +3,8 @@
 // say whether a sound is good.
 //
 // SOUND_LIST comes from list.js: [{ name, says, play, each, seconds }]. play: makes the sound, as the game does. each: called 60
-// times a second instead, for music and surroundings. seconds: how long to record (2 if left out). Both see everything in the
+// times a second instead, for music and surroundings. seconds: how long to record (2 if left out). alone: true for a sound that never
+// comes together with the others, as two weapons of which the hero has one. Both see everything in the
 // page. forgetSounds(): lets go of audio nodes that the game itself keeps, since every recording has an audio context of its own.
 //
 // REAL_ROUND, also from list.js, is a real round that plays itself: { begin, step, seconds }. begin: starts one, and another when it is
@@ -139,16 +140,18 @@ async function recordRound({ begin, step, seconds = 120 }) {
 }
 
 // peak: the loudest sample, of 1. loud: the loudest 0.4 seconds, in decibels below the loudest there can be. long: until it is a
-// thousandth of its peak. hz: how bright, from how often the wave crosses zero. clipped: samples at the very top.
+// thousandth of its peak. hz: how bright, from how often the wave crosses zero. clipped: how often the wave is cut flat, three samples or
+// more in a row at the very top. One sample that touches it can't be heard, and the mixer bends whatever is too loud to stay below 1.
 function measure(buffer) {
   const sides = [0, 1].map(n => buffer.getChannelData(n));
   const mono = sides[0].map((v, i) => (v + sides[1][i]) / 2);
   let peak = 0;
   let clipped = 0;
   for (const side of sides)
-    for (const v of side) {
-      peak = Math.max(peak, Math.abs(v));
-      if (Math.abs(v) >= 0.999) clipped++;
+    for (let i = 0, flat = 0; i < side.length; i++) {
+      peak = Math.max(peak, Math.abs(side[i]));
+      flat = Math.abs(side[i]) >= 0.999 ? flat + 1 : 0;
+      if (flat === 3) clipped++;
     }
   const span = Math.round(0.4 * RATE_);
   let sum = 0;
@@ -221,7 +224,7 @@ async function showSounds() {
   const everything = {
     name: 'All of them at once',
     says: 'Never in the game: shows that nothing crackles',
-    play: () => SOUND_LIST.forEach(one => one.play?.()),
+    play: () => SOUND_LIST.forEach(one => one.alone || one.play?.()),
     seconds: 3,
   };
   const round = typeof REAL_ROUND === 'undefined' ? null : { name: 'The busiest moment of a round', round: REAL_ROUND };

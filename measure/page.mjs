@@ -20,4 +20,8 @@ const list = read('measure/list.js').replace(/^\/\/ @include (\S+)$/gm, (_, file
     .replace(/^export /gm, ''),
 );
 const own = swap(page, name, `${name}-sounds`); // its own saves, so that nobody's game is touched
-fs.writeFileSync(new URL('sounds.html', root), swap(own, 'renderer.setAnimationLoop(frame);\n', `${list}\n${read('measure/render.js')}`));
+// In a block of their own, so that both may use names the game has: here it is `record`.
+fs.writeFileSync(
+  new URL('sounds.html', root),
+  swap(own, 'renderer.setAnimationLoop(frame);\n', `{\n${list}\n${read('measure/render.js')}\n}\n`),
+);
