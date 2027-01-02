@@ -7,6 +7,10 @@ window.T = {
     g.over = { winner: 1, how: 'yield' };
     finish();
   },
+  over(how, winner) {
+    g.over = { winner, how };
+    lastBlow = HEX.find(h => h.c === 6 && h.r === 6).i;
+  },
   get cursor() {
     return cursor;
   },
@@ -56,6 +60,11 @@ window.T = {
   stops,
   targets,
   views,
+  // The camera: 0 over the whole map, 1 near a spot.
+  get near() {
+    return lens.near;
+  },
+  gate: side => gates[side],
   press(i) {
     cursor = i;
     mark();

@@ -22,18 +22,24 @@
   .playing #hud, .playing #spots, .playing #tags, .playing #herald, .playing #panel { visibility: visible; }
   #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   #spots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-size: 11px; line-height: 1; color: var(--text); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background); } #spots span { position: absolute; transform: translate(-50%, -50%); }
-  .tag { position: absolute; left: 0; top: 0; min-width: 30px; padding: 1px 4px 3px; border-radius: 6px; text-align: center; font-size: 14px; line-height: 16px; white-space: nowrap; background: color-mix(in srgb, var(--background) 86%, transparent); border: 1px solid var(--side); }
-  .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: var(--side); }
-  .tag i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--foreground) 22%, var(--background)); }
-  .tag u { display: block; height: 100%; border-radius: 2px; background: var(--side); transition: width .25s; }
+  /* Compact: an emblem, the health, and a thin bar. Sizes follow the hexes, so neighbours never touch. */
+  .tag { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; overflow: hidden; font-size: var(--tag, 12px); font-weight: 700; line-height: 1.2; white-space: nowrap; letter-spacing: -.04em; text-align: center; border-radius: .4em; background: var(--background); color: var(--text); border: 1px solid var(--side); }
+  .tag svg { width: 1.2em; height: 1.2em; background: var(--side); fill: var(--background); }
+  .tag b { min-width: 1.3em; padding: 0 .12em; }
+  .tag i { grid-column: 1 / -1; height: .28em; border-top: 1px solid var(--background); background: color-mix(in srgb, var(--foreground) 35%, var(--background)); }
+  .tag u { display: block; height: 100%; background: var(--side); transition: width .25s; }
   /* The enemy's labels are inverted and have square corners, so nobody needs to tell colours apart. */
-  .tag.them { border-radius: 0; background: var(--text); color: var(--background); outline: 1px solid var(--background); } .tag.them svg { fill: currentColor; } .tag.them i { border-radius: 0; background: color-mix(in srgb, var(--background) 30%, var(--text)); } .tag.them u { border-radius: 0; background: var(--background); }
+  .tag.them { border-radius: 0; background: var(--text); color: var(--background); border-color: var(--background); } .tag.them svg { background: var(--background); fill: var(--text); } .tag.them i { border-color: var(--text); background: color-mix(in srgb, var(--background) 30%, var(--text)); } .tag.them u { background: var(--background); }
   .tag.aimed { outline: 2px dashed var(--text); outline-offset: 2px; }
-  .tag.gate { min-width: 62px; font-size: 16px; } .tag.spent { opacity: .5; }
+  .tag.gate { font-size: calc(var(--tag, 12px) * 1.3); } .tag.spent { opacity: .5; }
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: 30px; font-weight: 800; color: var(--red-text); text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1.05s ease-out forwards; }
   @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
-  #herald { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--side); }
-  #herald.show { opacity: 1; transform: translate(-50%, 0); }
+  /* News lie low on the map; whose turn it is and what to watch stand at the left edge, clear of the dragon. */
+  #herald { position: fixed; left: 50%; bottom: 150px; transform: translate(-50%, 12px); display: grid; gap: 4px; box-sizing: border-box; width: max-content; max-width: min(800px, 84vw); padding: 8px 22px; border-radius: 10px; font-size: 20px; text-align: center; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid var(--side); }
+  #herald.show { opacity: 1; transform: translate(-50%, 0); } #herald small { font-size: 16px; }
+  #herald.big { padding: 12px 34px; font-size: 28px; border-width: 3px; }
+  #notes { position: fixed; left: 20px; top: 62px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 440px; pointer-events: none; visibility: hidden; } .playing #notes { visibility: visible; }
+  #whose { padding: 3px 10px; border-radius: 8px; font-size: 15px; background: color-mix(in srgb, var(--background) 86%, transparent); border-left: 4px solid var(--side); opacity: 0; transition: opacity .2s; } #whose.show { opacity: 1; }
   #foot { position: fixed; inset: auto 20px 16px 20px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
   #panel { display: flex; align-items: center; gap: 12px; pointer-events: none; }
   #info-spot { float: right; font-size: 14px; }
@@ -46,10 +52,10 @@
   .on { border-color: var(--accent); outline: 2px solid var(--accent); }
   .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
   #hud { gap: 10px; align-items: center; } #hud .right { margin-left: auto; }
-  #omen { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); padding: 5px 14px; border-radius: 8px; font-size: 17px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--yellow); visibility: hidden; } .playing #omen { visibility: visible; }
+  #omen { padding: 6px 12px; border-radius: 8px; font-size: 16px; line-height: 1.35; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--side); } #omen.held { border-width: 3px; font-size: 18px; font-weight: 700; }
   #shop { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } #shop button[aria-disabled=true] { color: var(--soft); border-style: dashed; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; } #shop button.at { outline: 3px solid var(--yellow); outline-offset: 2px; }
   @media (max-height: 420px) {
-    #hud { inset: 5px 8px auto 8px; font-size: 12px; gap: 5px; } #hud > span { padding: 2px 6px; } #omen { top: 30px; font-size: 12px; padding: 2px 8px; } #herald { font-size: 17px; padding: 6px 16px; } .tag, .tag.gate { font-size: 10px; line-height: 12px; min-width: 22px; padding: 0 2px 1px; } .tag svg { width: 9px; height: 9px; margin-right: 2px; } .tag i { height: 3px; } #spots { font-size: 9px; }
+    #hud { inset: 5px 8px auto 8px; font-size: 12px; gap: 5px; } #hud > span { padding: 2px 6px; } #notes { left: 8px; top: 30px; gap: 4px; max-width: 150px; } #omen, #omen.held { font-size: 11px; padding: 2px 6px; } #omen.held { border-width: 2px; } #whose { font-size: 11px; padding: 1px 6px; } #herald { bottom: 92px; font-size: 13px; padding: 4px 12px; } #herald.big { font-size: 15px; padding: 6px 14px; } #herald small { font-size: 11px; } #spots { font-size: 9px; }
     #foot { inset: auto 8px 5px 8px; gap: 4px; } #panel { gap: 5px; } #info { flex: 1 0 100%; max-width: none; box-sizing: border-box; padding: 3px 8px; } #info-head { font-size: 13px; } #info-line { font-size: 11px; margin-top: 0; } #info-spot, #ready { font-size: 12px; } #panel button { padding: 3px 7px; font-size: 12px; } #ready { padding: 2px 5px; }
     #shop { gap: 5px; flex-wrap: nowrap; } #shop button { font-size: 12px; padding: 3px 7px; gap: 0; background: var(--background); } #shop span { font-size: 11px; }
   }
@@ -69,7 +75,7 @@
 <div id="spots" aria-hidden="true" hidden></div>
 <div id="tags" aria-hidden="true"></div>
 <div id="herald" aria-hidden="true"></div>
-<div id="omen" hidden></div>
+<div id="notes"><div id="omen" hidden></div><div id="whose" aria-hidden="true"></div></div>
 <div id="foot">
 <div id="shop" role="group" hidden></div>
 <div id="panel"><div id="info"><span id="info-spot" class="dim"></span><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="recruit" data-say="recruit"></button><button id="power"><span id="power-name"></span> <span class="key">F</span></button><button id="undo" data-say="undo"></button><button id="end" data-say="endTurn"></button></div>
@@ -166,6 +172,7 @@ const PAD = { 1: 'u', 2: 'f', 3: 'r', 4: 'n', 5: 'e', 6: 'i', 7: 'k', 8: '?', 10
 // @include shared/effects.js
 // @include scene.js
 // @include play.js
+// @include moments.js
 // @include shared/loop.js
 </script>
 </body>

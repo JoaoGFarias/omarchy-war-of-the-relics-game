@@ -73,7 +73,9 @@ function fly(from, event) {
 
 function act(events) {
   const news = report(events);
+  const held = holding();
   for (const event of events) {
+    if (event.left === 0 && event.gate === undefined) lastBlow = event.to;
     if (event.type === 'move') {
       for (let n = 1; n < event.path.length; n++) {
         const a = spot(event.path[n - 1]);
@@ -141,7 +143,7 @@ function act(events) {
           }
         },
       });
-    else if (event.type === 'claim')
+    else if (event.type === 'claim') {
       step(0.35, {
         start() {
           const relic = relics.get(event.at);
@@ -152,7 +154,8 @@ function act(events) {
           [523, 659, 880].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.13), i * 80));
         },
       });
-    else if (event.type === 'join')
+      if (held?.side === event.side) step(1.6, { start: () => showHold(held) });
+    } else if (event.type === 'join')
       step(0.3, {
         start() {
           const unit = g.units.find(o => o.id === event.id);
@@ -169,6 +172,7 @@ function act(events) {
     else if (event.type === 'power')
       step(1.1, {
         start() {
+          tell(powerName(event.side));
           herald(powerName(event.side), event.side);
           shake = 0.25;
           for (const v of views.values())
@@ -197,9 +201,12 @@ function act(events) {
       const unit = g.units.find(o => o.id === event.id);
       const a = new THREE.Vector3(-1, 0.1, -9.8);
       const b = spot(unit.at);
-      step(1.5, {
+      if (!calm()) step(0.9, { start: () => goNear(-0.6, 0.8, -7.4, 0.55) });
+      step(1.9, {
         start() {
-          herald(say('wakes'), 2);
+          // read out at once, with where he is and what he does
+          urge(sentences([say('wakes'), placeAt(unit.at), say('n_fafnir')], LANG));
+          herald(say('wakes'), 2, { seconds: 3.4, more: say('n_fafnir'), big: true });
           dragonBeast.visible = false;
           addView(unit);
           shake = 0.8;
@@ -217,6 +224,7 @@ function act(events) {
           noise(0.4, 0.4, 400);
         },
       });
+      step(0.8, { end: goBack });
     } else if (event.type === 'heal')
       step(event.quick ? 0.08 : 0.3, {
         start() {
@@ -232,7 +240,10 @@ function act(events) {
     else if (event.type === 'turn')
       step(0.75, {
         start() {
-          herald(event.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: event.turn }), event.side);
+          const whose = event.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: event.turn });
+          tell(whose);
+          turnSign(whose, event.side);
+          if (held?.side === event.side && !g.over) showHold(held);
           if (!event.side) tell(news);
           if (event.side) sound(196, 0.4, 'triangle', 165, 0.14);
           else {
@@ -246,6 +257,13 @@ function act(events) {
 
 // The same in words, for those who can't see it: at once what the player's own orders did, but the enemy's whole turn
 // only as it ends, in a few lines. Returns those lines.
+// All relics in one hand. The line at the edge stays; its words are read out as it changes.
+function showHold(held) {
+  herald(holdText(held), held.side, { seconds: 2.2, big: true });
+  sound(held.side ? 196 : 392, 0.9, 'triangle', held.side ? 185 : 392, 0.14);
+  sound(held.side ? 233 : 587, 1.2, 'triangle', held.side ? 220 : 587, 0.1);
+}
+
 let foeTurn = []; // what has happened in the enemy's turn so far
 const MOST = 3;
 const several = (key, names) =>
@@ -324,18 +342,6 @@ function unitSpot(e, events) {
     : events.slice(k + 1).find(o => o.type === 'strike' && o.reply && o.id === e.foe);
   if (other) return other.to;
   return g.units.find(u => u.id === e.id).at;
-}
-
-let heraldTimer;
-function herald(text, side = 0, seconds = 0.95) {
-  tell(text);
-  $('herald').textContent = text;
-  $('herald').style.setProperty('--side', tale(side).color);
-  $('herald').className = `show ${side ? 'them' : 'us'}`;
-  clearTimeout(heraldTimer);
-  heraldTimer = setTimeout(() => {
-    $('herald').className = '';
-  }, seconds * 1000);
 }
 
 // ---- A round -------------------------------------------------------------------------------------
@@ -444,6 +450,7 @@ function reset() {
   wantEnd = wantUndo = false;
   closing = 0;
   arrow.visible = false;
+  clearEnding();
   drawLand();
   syncViews();
   paintRelics();
@@ -542,7 +549,8 @@ function mark() {
 
 const refuse = why => {
   sound(160, 0.12, 'square', 120, 0.06);
-  herald(why, 0, 1.6);
+  tell(why);
+  herald(why, 0, { seconds: 1.6 });
 };
 
 function press(i) {
@@ -658,6 +666,7 @@ function stepBack() {
   before = null;
   chosen = null;
   syncViews();
+  paintRelics();
   dirty = true;
   keep();
   sound(500, 0.1, 'triangle', 300, 0.08);
@@ -676,7 +685,7 @@ function update(dt) {
   }
   if (g.over) {
     closing += dt;
-    if (closing > 0.5) finish();
+    if (closing > 0.15) finish();
     return;
   }
   if (g.side) {
@@ -921,20 +930,15 @@ let lastInfo = '';
 let frames = 0;
 function money(mine) {
   const sites = relics.size;
-  const most = Math.max(...g.hold);
-  const who = g.hold[0] >= g.hold[1] ? 0 : 1;
+  const held = holding();
   const wake = WAKES - g.turn;
   put_('gold', say('gold', { n: g.gold[0], more: 2 + owned(0) }));
   put_('favour', say('favour', { n: g.favour[0] }));
   put_('sites', say('sites', { n: owned(0), all: sites, them: owned(1) }));
-  const omen = most
-    ? say(who ? 'theyHold' : 'youHold', { n: HOLD - most })
-    : !g.woken && wake <= 2
-      ? wake < 1
-        ? say('stirsNow')
-        : say('stirs', { n: wake })
-      : '';
-  if (omen && omen !== $('omen').textContent) tell(omen);
+  const omen = held ? holdText(held) : !g.woken && wake <= 2 ? (wake < 1 ? say('stirsNow') : say('stirs', { n: wake })) : '';
+  if (omen && omen !== $('omen').textContent && !g.over) (held && state === 'playing' ? urge : tell)(omen);
+  $('omen').style.setProperty('--side', held ? tale(held.side).color : PALETTE.yellow);
+  $('omen').classList.toggle('held', !!held);
   put_('omen', omen);
   $('omen').hidden = !omen;
   Object.keys(PRICE).forEach((pick, n) => {
@@ -988,6 +992,7 @@ function drawRings(ready) {
 function drawUnits(dt, mine, ready) {
   for (const [id, v] of views) {
     v.jolt = Math.max(0, v.jolt - dt * 4);
+    if (!scenes.length) v.face = v.idle;
     const turn = Math.atan2(Math.sin(v.face - v.body.rotation.y), Math.cos(v.face - v.body.rotation.y));
     v.body.rotation.y += turn * Math.min(1, dt * 14);
     v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09;
@@ -1011,9 +1016,10 @@ function stirLand(dt) {
   flags.forEach((o, i) => {
     o.rotation.y = Math.sin(clock * 2.6 + i) * 0.25;
   });
-  for (const r of relics.values()) {
+  for (const [i, r] of relics) {
     r.rotation.y = clock * 1.2;
-    r.position.y = 1.5 + Math.sin(clock * 2 + r.id) * 0.08;
+    r.userData.high = damp(r.userData.high ?? 1.5, unitAt(i) ? 2.5 : 1.5, 6, dt); // above whoever stands there
+    r.position.y = r.userData.high + Math.sin(clock * 2 + r.id) * 0.08;
     r.userData.pop = Math.max(0, (r.userData.pop ?? 0) - dt * 1.5);
     const k = 1 + r.userData.pop;
     r.scale.set(0.17 * k, 0.26 * k, 0.17 * k);
@@ -1061,12 +1067,13 @@ function draw(dt) {
   }
   if (state !== 'paused' && state !== 'help') clock += dt;
   frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || dirty || !frames); // figures only breathe between moves
+  shadows(scenes.length > 0 || state === 'title' || dirty || !frames || (g.over && state !== 'playing')); // figures only breathe between moves
   const playing = state === 'playing';
   const mine = playing && !g.side && !scenes.length && !g.over;
   if (dirty) mark();
+  glide(dt);
   drawSigns(mine);
-  $('spots').hidden = !names || !playing;
+  $('spots').hidden = !names || !playing || lens.near > 0;
   cursorMesh.visible = mine;
   cursorMesh.position.set(HEX[cursor].x, heightAt(cursor) + 0.06, HEX[cursor].z);
   cursorMesh.scale.setScalar(1 + Math.sin(clock * 5) * 0.025);
@@ -1074,6 +1081,8 @@ function draw(dt) {
   drawRings(ready);
   drawUnits(dt, mine, ready);
   stirLand(dt);
+  drawBeams(dt);
+  drawEnding(dt);
   music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
   if (!calm()) {

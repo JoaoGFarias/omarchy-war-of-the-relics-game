@@ -22,18 +22,24 @@
   .playing #hud, .playing #spots, .playing #tags, .playing #herald, .playing #panel { visibility: visible; }
   #tags { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
   #spots { position: fixed; inset: 0; overflow: hidden; pointer-events: none; font-size: 11px; line-height: 1; color: var(--text); text-shadow: 0 0 3px var(--background), 0 0 3px var(--background), 0 0 2px var(--background); } #spots span { position: absolute; transform: translate(-50%, -50%); }
-  .tag { position: absolute; left: 0; top: 0; min-width: 30px; padding: 1px 4px 3px; border-radius: 6px; text-align: center; font-size: 14px; line-height: 16px; white-space: nowrap; background: color-mix(in srgb, var(--background) 86%, transparent); border: 1px solid var(--side); }
-  .tag svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: var(--side); }
-  .tag i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--foreground) 22%, var(--background)); }
-  .tag u { display: block; height: 100%; border-radius: 2px; background: var(--side); transition: width .25s; }
+  /* Compact: an emblem, the health, and a thin bar. Sizes follow the hexes, so neighbours never touch. */
+  .tag { position: absolute; left: 0; top: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; overflow: hidden; font-size: var(--tag, 12px); font-weight: 700; line-height: 1.2; white-space: nowrap; letter-spacing: -.04em; text-align: center; border-radius: .4em; background: var(--background); color: var(--text); border: 1px solid var(--side); }
+  .tag svg { width: 1.2em; height: 1.2em; background: var(--side); fill: var(--background); }
+  .tag b { min-width: 1.3em; padding: 0 .12em; }
+  .tag i { grid-column: 1 / -1; height: .28em; border-top: 1px solid var(--background); background: color-mix(in srgb, var(--foreground) 35%, var(--background)); }
+  .tag u { display: block; height: 100%; background: var(--side); transition: width .25s; }
   /* The enemy's labels are inverted and have square corners, so nobody needs to tell colours apart. */
-  .tag.them { border-radius: 0; background: var(--text); color: var(--background); outline: 1px solid var(--background); } .tag.them svg { fill: currentColor; } .tag.them i { border-radius: 0; background: color-mix(in srgb, var(--background) 30%, var(--text)); } .tag.them u { border-radius: 0; background: var(--background); }
+  .tag.them { border-radius: 0; background: var(--text); color: var(--background); border-color: var(--background); } .tag.them svg { background: var(--background); fill: var(--text); } .tag.them i { border-color: var(--text); background: color-mix(in srgb, var(--background) 30%, var(--text)); } .tag.them u { background: var(--background); }
   .tag.aimed { outline: 2px dashed var(--text); outline-offset: 2px; }
-  .tag.gate { min-width: 62px; font-size: 16px; } .tag.spent { opacity: .5; }
+  .tag.gate { font-size: calc(var(--tag, 12px) * 1.3); } .tag.spent { opacity: .5; }
   .pop { position: absolute; transform: translate(-50%, -50%); font-size: 30px; font-weight: 800; color: var(--red-text); text-shadow: 0 0 5px var(--background), 0 0 5px var(--background), 0 0 2px var(--background); animation: rise 1.05s ease-out forwards; }
   @keyframes rise { 0% { margin-top: 10px; scale: .5; } 18% { scale: 1.25; } 30% { scale: 1; } 100% { margin-top: -52px; opacity: 0; } }
-  #herald { position: fixed; left: 50%; top: 17%; transform: translate(-50%, -14px); padding: 10px 30px; border-radius: 10px; font-size: 30px; font-weight: 700; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 90%, transparent); border: 2px solid var(--side); }
-  #herald.show { opacity: 1; transform: translate(-50%, 0); }
+  /* News lie low on the map; whose turn it is and what to watch stand at the left edge, clear of the dragon. */
+  #herald { position: fixed; left: 50%; bottom: 150px; transform: translate(-50%, 12px); display: grid; gap: 4px; box-sizing: border-box; width: max-content; max-width: min(800px, 84vw); padding: 8px 22px; border-radius: 10px; font-size: 20px; text-align: center; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; background: color-mix(in srgb, var(--background) 92%, transparent); border: 2px solid var(--side); }
+  #herald.show { opacity: 1; transform: translate(-50%, 0); } #herald small { font-size: 16px; }
+  #herald.big { padding: 12px 34px; font-size: 28px; border-width: 3px; }
+  #notes { position: fixed; left: 20px; top: 62px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 440px; pointer-events: none; visibility: hidden; } .playing #notes { visibility: visible; }
+  #whose { padding: 3px 10px; border-radius: 8px; font-size: 15px; background: color-mix(in srgb, var(--background) 86%, transparent); border-left: 4px solid var(--side); opacity: 0; transition: opacity .2s; } #whose.show { opacity: 1; }
   #foot { position: fixed; inset: auto 20px 16px 20px; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
   #panel { display: flex; align-items: center; gap: 12px; pointer-events: none; }
   #info-spot { float: right; font-size: 14px; }
@@ -46,10 +52,10 @@
   .on { border-color: var(--accent); outline: 2px solid var(--accent); }
   .row { display: flex; gap: 10px; justify-content: center; margin: 14px 0; }
   #hud { gap: 10px; align-items: center; } #hud .right { margin-left: auto; }
-  #omen { position: fixed; left: 50%; top: 62px; transform: translateX(-50%); padding: 5px 14px; border-radius: 8px; font-size: 17px; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--yellow); visibility: hidden; } .playing #omen { visibility: visible; }
+  #omen { padding: 6px 12px; border-radius: 8px; font-size: 16px; line-height: 1.35; background: color-mix(in srgb, var(--background) 88%, transparent); border: 1px solid var(--side); } #omen.held { border-width: 3px; font-size: 18px; font-weight: 700; }
   #shop { align-self: flex-end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; } #shop button[aria-disabled=true] { color: var(--soft); border-style: dashed; } #shop button { display: flex; flex-direction: column; gap: 4px; font-size: 15px; align-items: flex-start; } #shop span { font-size: 14px; } #shop button.at { outline: 3px solid var(--yellow); outline-offset: 2px; }
   @media (max-height: 420px) {
-    #hud { inset: 5px 8px auto 8px; font-size: 12px; gap: 5px; } #hud > span { padding: 2px 6px; } #omen { top: 30px; font-size: 12px; padding: 2px 8px; } #herald { font-size: 17px; padding: 6px 16px; } .tag, .tag.gate { font-size: 10px; line-height: 12px; min-width: 22px; padding: 0 2px 1px; } .tag svg { width: 9px; height: 9px; margin-right: 2px; } .tag i { height: 3px; } #spots { font-size: 9px; }
+    #hud { inset: 5px 8px auto 8px; font-size: 12px; gap: 5px; } #hud > span { padding: 2px 6px; } #notes { left: 8px; top: 30px; gap: 4px; max-width: 150px; } #omen, #omen.held { font-size: 11px; padding: 2px 6px; } #omen.held { border-width: 2px; } #whose { font-size: 11px; padding: 1px 6px; } #herald { bottom: 92px; font-size: 13px; padding: 4px 12px; } #herald.big { font-size: 15px; padding: 6px 14px; } #herald small { font-size: 11px; } #spots { font-size: 9px; }
     #foot { inset: auto 8px 5px 8px; gap: 4px; } #panel { gap: 5px; } #info { flex: 1 0 100%; max-width: none; box-sizing: border-box; padding: 3px 8px; } #info-head { font-size: 13px; } #info-line { font-size: 11px; margin-top: 0; } #info-spot, #ready { font-size: 12px; } #panel button { padding: 3px 7px; font-size: 12px; } #ready { padding: 2px 5px; }
     #shop { gap: 5px; flex-wrap: nowrap; } #shop button { font-size: 12px; padding: 3px 7px; gap: 0; background: var(--background); } #shop span { font-size: 11px; }
   }
@@ -69,7 +75,7 @@
 <div id="spots" aria-hidden="true" hidden></div>
 <div id="tags" aria-hidden="true"></div>
 <div id="herald" aria-hidden="true"></div>
-<div id="omen" hidden></div>
+<div id="notes"><div id="omen" hidden></div><div id="whose" aria-hidden="true"></div></div>
 <div id="foot">
 <div id="shop" role="group" hidden></div>
 <div id="panel"><div id="info"><span id="info-spot" class="dim"></span><div id="info-head"></div><div id="info-line"></div></div><span id="ready"></span><button id="recruit" data-say="recruit"></button><button id="power"><span id="power-name"></span> <span class="key">F</span></button><button id="undo" data-say="undo"></button><button id="end" data-say="endTurn"></button></div>
@@ -3439,6 +3445,13 @@ function newsOf(events, was) {
     taken: of('claim').map(e => e.at),
   };
 }
+
+// Who has every relic, and how many turns they still must keep them; null while nobody does.
+function holding() {
+  const sites = g.land.filter(l => l === 'shrine').length;
+  const side = [0, 1].find(s => owned(s) === sites);
+  return side === undefined ? null : { side, left: HOLD - g.hold[side] };
+}
 // ---- Glow, music and slow motion -----------------------------------------------------------------
 let composer = null;
 let slow = 0;
@@ -3697,7 +3710,7 @@ function materials() {
     horse: matte(mix(PALETTE.orange, '#000000', 0.55)),
     grey: matte(mix(PALETTE.foreground, '#ffffff', 0.45)),
     sail: matte(mix(PALETTE.red, PALETTE.yellow, 0.4), { side: THREE.DoubleSide }),
-    down: matte(mix(PALETTE.foreground, '#ffffff', 0.7), { side: THREE.DoubleSide }),
+    down: matte(mix(PALETTE.foreground, '#ffffff', 0.7), { side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.16 }),
     lamp: glowing(mix(PALETTE.yellow, PALETTE.orange, 0.3)),
     cloth: [...TALES, { color: PALETTE.red }].map(l =>
       matte(l.color, { emissive: l.color, emissiveIntensity: 0.16, side: THREE.DoubleSide }),
@@ -3847,7 +3860,7 @@ function drawLand() {
     const n = k => chance(hex.i * 7 + k);
     if (kind === 'forest')
       for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * TAU + n(1);
+        const a = Math.PI * (0.86 + k * 0.32) + n(1) * 0.2; // open to the front, so that whoever stands here is seen
         const d = 0.55 + n(k + 2) * 0.12;
         (west ? pine : oak)(tile, Math.cos(a) * d, Math.sin(a) * d, 0.75 + n(k + 8) * 0.45, surfaces.leaf[west ? 1 : 0]);
       }
@@ -3880,12 +3893,10 @@ function drawLand() {
       }
     if (kind === 'plain' && n(5) < 0.4)
       for (let k = 0; k < 3; k++) chunk(tile, shapes.cone, surfaces.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
-    if (kind === 'gate') {
-      const side = hex.x < 0 ? 0 : 1;
-      [longhall, castle, temple, longhall][g.who[side]](tile, g.who[side]);
-    }
   }
-  fuse(landGroup, new Set([...waves, ...flags, ...relics.values()]));
+  fuse(landGroup, new Set([...waves, ...relics.values()]));
+  buildGate(0);
+  buildGate(1);
 }
 
 function temple(tile, t) {
@@ -4080,7 +4091,9 @@ function wyrm(body) {
   }
 }
 
-// Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps.
+// Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps. Each kind has an outline of
+// its own, so that it is known from above without its colour: the hero's raised sword and crown, the warrior's broad disc,
+// the long pike beside a tall shield, the archer's big bow, horse, sail, wheels and wings.
 function figure(unit) {
   const body = new THREE.Group();
   if (unit.kind === 'fafnir') {
@@ -4090,22 +4103,14 @@ function figure(unit) {
   const side = g.who[unit.side];
   const cloth = surfaces.cloth[side];
   const trim = surfaces.trim[side];
-  const wings = (person, y, k) => {
+  const wings = (parent, y, k, lift = 0.55) => {
     for (const e of [-1, 1]) {
-      const w = put(person, shapes.feather, surfaces.down, e * 0.1, y, -0.12);
+      const w = put(parent, shapes.feather, surfaces.down, e * 0.1, y, -0.12);
       w.scale.set(e * k, k, k);
-      w.rotation.y = e * 0.5;
+      w.rotation.set(0, e * 0.3, e * lift);
     }
   };
-  const man = (x, y, z, k = 1) => {
-    const person = new THREE.Group();
-    person.position.set(x, y, z);
-    person.scale.setScalar(k);
-    body.add(person);
-    put(person, shapes.robe, cloth);
-    chunk(person, shapes.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
-    chunk(person, shapes.smooth, surfaces.skin, 0, 0.8, 0, 0.145);
-    put(person, shapes.helm, surfaces.steel, 0, 0.82, 0);
+  const crest = person => {
     if (side === 1) chunk(person, shapes.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
     if (side === 2) {
       chunk(person, shapes.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
@@ -4116,117 +4121,155 @@ function figure(unit) {
       chunk(person, shapes.cone, surfaces.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
     }
     if (!side) for (const e of [-1, 1]) chunk(person, shapes.cone, surfaces.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
+  };
+  const man = ({ x = 0, y = 0, z = 0, k = 1, wide = k, robe = cloth, belt = trim, helm = surfaces.steel, crested = true }) => {
+    const person = new THREE.Group();
+    person.position.set(x, y, z);
+    person.scale.set(wide, k, wide);
+    body.add(person);
+    put(person, shapes.robe, robe);
+    chunk(person, shapes.rod, belt, 0, 0.3, 0, 0.245, 0.09, 0.245);
+    chunk(person, shapes.smooth, surfaces.skin, 0, 0.8, 0, 0.145);
+    if (helm) put(person, shapes.helm, helm, 0, 0.82, 0);
+    if (crested) crest(person);
     return person;
   };
-  const shield = (person, x, y, z, k = 1) => {
-    if (side === 1) return chunk(person, shapes.kite, trim, x, y, z, k);
-    chunk(person, shapes.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2;
-    chunk(person, shapes.smooth, surfaces.gold, x, y, z + 0.04, 0.06 * k);
+  const disc = (parent, x, y, z, r) => {
+    chunk(parent, shapes.rod, surfaces.steel, x, y, z, r, 0.05, r).rotation.x = Math.PI / 2;
+    chunk(parent, shapes.rod, trim, x, y, z + 0.015, r * 0.8, 0.05, r * 0.8).rotation.x = Math.PI / 2;
+    chunk(parent, shapes.smooth, surfaces.gold, x, y, z + 0.05, r * 0.3);
   };
-  const sword = (person, x, y, z, k = 1) => {
-    const w = new THREE.Group();
-    w.position.set(x, y, z);
-    w.rotation.z = -0.35;
-    person.add(w);
-    chunk(w, shapes.box, surfaces.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025);
-    chunk(w, shapes.box, surfaces.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05);
-    chunk(w, shapes.rod, surfaces.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k);
+  const pike = (parent, x, y, z, long) => {
+    const pole = new THREE.Group();
+    pole.position.set(x, y, z);
+    parent.add(pole);
+    chunk(pole, shapes.rod, surfaces.wood, 0, long / 2, 0, 0.03, long, 0.03);
+    chunk(pole, shapes.cone, surfaces.steel, 0, long + 0.12, 0, 0.085, 0.3, 0.05);
+    return pole;
   };
-  const spear = (person, x, y, z, long = 1.25) => {
-    chunk(person, shapes.rod, surfaces.wood, x, y + long / 2, z, 0.022, long, 0.022);
-    chunk(person, shapes.cone, surfaces.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03);
-  };
-  if (unit.kind === 'hero') {
-    const person = man(0, 0, 0, 1.22);
-    put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.03);
-    sword(person, 0.3, 0.42, 0.08, 1.35);
-    shield(person, -0.24, 0.42, 0.17);
-    chunk(person, shapes.rod, surfaces.gold, 0, 0.87, 0, 0.175, 0.05, 0.175);
-  }
-  if (unit.kind === 'warrior') {
-    const person = man(0, 0, 0);
-    shield(person, -0.2, 0.4, 0.2, 1.1);
-    if (side % 3) sword(person, 0.3, 0.4, 0.05, 1.1);
-    else {
-      chunk(person, shapes.rod, surfaces.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025);
-      chunk(person, shapes.box, surfaces.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03);
+  const horse = coat => {
+    chunk(body, shapes.smooth, coat, 0, 0.45, 0, 0.23, 0.23, 0.5);
+    chunk(body, shapes.rod, coat, 0, 0.74, 0.45, 0.1, 0.5, 0.14).rotation.x = 0.6;
+    chunk(body, shapes.smooth, coat, 0, 0.96, 0.66, 0.1, 0.12, 0.23);
+    for (const x of [-0.13, 0.13]) {
+      chunk(body, shapes.cone, coat, x * 0.5, 1.1, 0.52, 0.035, 0.14, 0.035);
+      for (const z of [-0.33, 0.33]) chunk(body, shapes.rod, coat, x, 0.19, z, 0.05, 0.4, 0.05);
     }
-  }
-  if (unit.kind === 'spear') {
-    const person = man(0, 0, 0);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.1, 0.38, 0.24, 1.35);
-  }
-  if (unit.kind === 'archer') {
-    const person = man(0, 0, 0, 0.94);
-    put(person, shapes.bow, surfaces.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55;
-    chunk(person, shapes.rod, surfaces.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008);
-    chunk(person, shapes.rod, surfaces.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3;
-  }
-  if (unit.kind === 'valkyrie') {
-    const person = man(0, 0.06, 0);
-    wings(person, 0.45, 1.15);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.22, 0.42, 0.18);
-  }
-  if (unit.kind === 'knight') {
-    const person = man(0, 0, 0, 1.08);
-    put(person, shapes.cape, trim, 0, 0.34, -0.03);
-    shield(person, -0.16, 0.42, 0.24, 1.6);
-    sword(person, 0.32, 0.42, 0.06, 1.25);
-  }
-  if (unit.kind === 'crew') {
-    const hull = chunk(body, shapes.smooth, surfaces.wood, 0, 0.16, 0, 0.32, 0.2, 0.62);
-    hull.castShadow = true;
-    for (const e of [-1, 1]) {
-      chunk(body, shapes.cone, surfaces.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35;
-      for (const z of [-0.25, 0.05, 0.35])
-        chunk(body, shapes.rod, z ? cloth : surfaces.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2;
-    }
-    const person = man(0, 0.22, -0.05, 0.85);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.22, 0.42, 0.18);
-  }
-  if (unit.kind === 'rider' || unit.kind === 'pegasus') {
-    if (unit.kind === 'pegasus') wings(body, 0.5, 1.5);
-    const coat = unit.kind === 'pegasus' || side === 1 ? surfaces.grey : surfaces.horse;
-    chunk(body, shapes.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4);
-    chunk(body, shapes.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6;
-    chunk(body, shapes.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
-    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) chunk(body, shapes.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
-    chunk(body, shapes.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36);
-    chunk(body, shapes.cone, surfaces.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
-    const person = man(0, 0.48, -0.05, 0.72);
-    spear(person, 0.3, -0.05, 0.1, 1.2);
-    shield(person, -0.24, 0.4, 0.15);
-  }
-  if (unit.kind === 'ram') {
-    put(body, shapes.tent, cloth, 0, 0.52, -0.42);
-    for (const x of [-0.29, 0.29])
-      for (const z of [-0.3, 0.26]) {
-        chunk(body, shapes.rod, surfaces.wood, x, 0.36, z, 0.03, 0.4, 0.03);
-        chunk(body, shapes.rod, surfaces.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2;
+    chunk(body, shapes.box, cloth, 0, 0.5, -0.04, 0.5, 0.24, 0.42);
+    chunk(body, shapes.cone, surfaces.dark, 0, 0.45, -0.56, 0.08, 0.5, 0.08).rotation.x = 0.4;
+  };
+  const draw = {
+    hero() {
+      const person = man({ k: 1.34, wide: 1.3, helm: surfaces.gold, crested: false });
+      put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.05);
+      for (let n = 0; n < 6; n++) {
+        const a = (n / 6) * TAU;
+        chunk(person, shapes.cone, surfaces.gold, Math.sin(a) * 0.15, 0.98, Math.cos(a) * 0.15, 0.045, 0.22, 0.045);
       }
-    chunk(body, shapes.rod, surfaces.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2;
-    chunk(body, shapes.cone, surfaces.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
-  }
+      const sword = new THREE.Group();
+      sword.position.set(0.3, 0.55, 0.1);
+      sword.rotation.z = -0.3;
+      person.add(sword);
+      chunk(sword, shapes.box, surfaces.steel, 0, 0.5, 0, 0.11, 0.85, 0.035);
+      chunk(sword, shapes.box, surfaces.gold, 0, 0.06, 0, 0.3, 0.06, 0.06);
+    },
+    warrior() {
+      const person = man({ k: 0.98, wide: 1.22 });
+      disc(person, -0.12, 0.38, 0.27, 0.27);
+      chunk(person, shapes.rod, surfaces.wood, 0.34, 0.62, 0.05, 0.03, 0.85, 0.03);
+      chunk(person, shapes.box, surfaces.steel, 0.37, 0.94, 0.05, 0.3, 0.24, 0.04);
+    },
+    spear() {
+      const person = man({ k: 1.02, wide: 0.9, robe: surfaces.steel, belt: cloth });
+      const pole = pike(body, 0.33, 0, 0.05, 1.5);
+      chunk(pole, shapes.box, cloth, 0.14, 1.32, 0, 0.26, 0.17, 0.02);
+      chunk(person, shapes.box, trim, -0.1, 0.37, 0.28, 0.42, 0.68, 0.05);
+      chunk(person, shapes.box, cloth, -0.1, 0.37, 0.3, 0.1, 0.68, 0.05);
+    },
+    archer() {
+      const person = man({ k: 0.9, wide: 0.82, robe: surfaces.horse, belt: cloth, helm: null, crested: false });
+      chunk(person, shapes.cone, cloth, 0, 0.94, -0.03, 0.23, 0.42, 0.23);
+      const bow = put(body, shapes.bow, surfaces.down, 0.2, 0.5, 0.28);
+      bow.scale.set(1.75, 1.75, 2.2);
+      bow.rotation.z = -Math.PI * 0.55;
+      chunk(body, shapes.rod, surfaces.down, 0.12, 0.5, 0.28, 0.012, 1, 0.012);
+      chunk(body, shapes.rod, surfaces.gold, 0.28, 0.5, 0.3, 0.025, 0.85, 0.025).rotation.z = Math.PI / 2;
+    },
+    valkyrie() {
+      const person = man({ y: 0.34, robe: surfaces.down, belt: cloth, crested: false });
+      wings(person, 0.5, 1.5);
+      wings(person, 0.84, 0.55);
+      pike(person, 0.3, -0.1, 0.1, 1.1);
+    },
+    knight() {
+      const person = man({ k: 1.08, wide: 1.1, robe: surfaces.steel, belt: surfaces.steel });
+      put(person, shapes.cape, cloth, 0, 0.34, -0.05);
+      chunk(person, shapes.kite, surfaces.down, 0, 0.42, 0.25, 1.7);
+      chunk(person, shapes.box, cloth, 0, 0.42, 0.34, 0.1, 0.62, 0.03);
+      chunk(person, shapes.box, cloth, 0, 0.52, 0.34, 0.44, 0.1, 0.03);
+      chunk(person, shapes.cone, cloth, 0, 1.2, -0.05, 0.09, 0.5, 0.09).rotation.x = -0.3;
+    },
+    crew() {
+      chunk(body, shapes.smooth, surfaces.wood, 0, 0.2, 0, 0.32, 0.22, 0.72);
+      for (const e of [-1, 1]) {
+        chunk(body, shapes.cone, surfaces.wood, 0, 0.52, e * 0.68, 0.08, 0.62, 0.08).rotation.x = e * 0.35;
+        for (const z of [-0.3, 0, 0.3])
+          chunk(body, shapes.rod, z ? cloth : surfaces.gold, e * 0.32, 0.3, z, 0.13, 0.03, 0.13).rotation.z = Math.PI / 2;
+      }
+      chunk(body, shapes.rod, surfaces.wood, 0, 0.75, 0, 0.03, 1.2, 0.03);
+      const sail = new THREE.Group();
+      sail.position.set(0, 0.95, 0);
+      sail.rotation.y = -0.85;
+      body.add(sail);
+      for (let n = 0; n < 5; n++) chunk(sail, shapes.box, n % 2 ? surfaces.down : cloth, (n - 2) * 0.17, 0, 0.04, 0.17, 0.56, 0.03);
+      man({ y: 0.24, z: -0.38, k: 0.62 });
+    },
+    rider() {
+      horse(surfaces.horse);
+      const person = man({ y: 0.55, z: -0.05, k: 0.72 });
+      const lance = pike(person, 0.3, 0.3, -0.5, 1.4);
+      lance.rotation.x = 1.25;
+      disc(person, -0.25, 0.36, 0.1, 0.2);
+    },
+    pegasus() {
+      const before = body.children.length;
+      wings(body, 0.6, 2, 1);
+      horse(surfaces.down);
+      man({ y: 0.55, z: -0.05, k: 0.66 });
+      for (const o of body.children.slice(before)) o.position.y += 0.3; // he flies
+    },
+    ram() {
+      put(body, shapes.tent, cloth, 0, 0.58, -0.5).scale.set(1.15, 1, 1.1);
+      for (const x of [-0.33, 0.33])
+        for (const z of [-0.34, 0.24]) {
+          chunk(body, shapes.rod, surfaces.wood, x, 0.4, z, 0.035, 0.42, 0.035);
+          chunk(body, shapes.rod, surfaces.dark, x, 0.19, z, 0.19, 0.08, 0.19).rotation.z = Math.PI / 2;
+          chunk(body, shapes.rod, surfaces.gold, x * 1.12, 0.19, z, 0.06, 0.09, 0.06).rotation.z = Math.PI / 2;
+        }
+      chunk(body, shapes.rod, surfaces.wood, 0, 0.42, 0.2, 0.13, 1.2, 0.13).rotation.x = Math.PI / 2;
+      chunk(body, shapes.cone, surfaces.steel, 0, 0.42, 0.86, 0.21, 0.34, 0.21).rotation.x = Math.PI / 2;
+    },
+  };
+  draw[unit.kind]();
   return body;
 }
 
 const FIGURE = 1.38;
+// Where a unit looks while it waits: on foot towards the player, what is long to the side, so that its outline shows.
+const waiting = unit => (unit.side > 1 ? 0 : (unit.side ? -1 : 1) * (['rider', 'pegasus', 'crew', 'ram'].includes(unit.kind) ? 1.1 : 0.5));
 const views = new Map();
 const gateViews = []; // what is on screen for each unit: it lags g while blows are acted out
 const ICON = {
   hero: 'M2 13h12v2H2zM2 11 1 4l4 3 3-6 3 6 4-3-1 7z',
-  warrior: 'M7 1h2l1 2v7H6V3zM3 10h10v2H9v3H7v-3H3z',
-  spear: 'M8 0l3 5-2 1v10H7V6L5 5z',
-  archer: 'M4 1c8 2 8 12 0 14l1-2c4-2 4-8 0-10zM1 7h10V5l4 3-4 3V9H1z',
+  warrior: 'M7 1h2v1c4 0 6 2 6 6-2-2-4-2-6-1v8H7V7C5 6 4 6 2 7 2 4 4 2 7 2z',
+  spear: 'M1 4h7v8l-3.5 3L1 12zM12 0l2.5 5H13v11h-2V5H9.5z',
+  archer: 'M5 0c9 3 9 13 0 16l1-2.5c5-3 5-8 0-11zM0 7h11V5l5 3-5 3V9H0z',
   rider: 'M4 15V9L1 8l5-6 2-2 1 2c4 1 5 5 5 13z',
-  ram: 'M1 6h9V3l5 5-5 5v-3H1z',
+  ram: 'M1 5l4-4h6l3 4v2H1zM0 8h12V6.5L16 9.5l-4 2V11H0zM2 12h3v3H2zM8 12h3v3H8z',
   valkyrie: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z',
-  pegasus: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z',
+  pegasus: 'M7 16c0-4 1-5 2-7l-2 1-2-2 4-5 2-2 1 2c3 1 4 5 4 13zM0 1l6 2-3 3zM0 7l4 1-1 3z',
   knight: 'M2 1h12v7c0 4-3 6-6 7-3-1-6-3-6-7zM7 3v3H4v2h3v4h2V8h3V6H9V3z',
-  crew: 'M0 9h16l-3 5H3zM7 1h2v7H7zM9 2l5 5H9z',
+  crew: 'M0 11h16l-3 4H3zM7 9h2v2H7zM2 1h12c-1 3-1 5 0 8H2c1-3 1-5 0-8z',
   fafnir: 'M1 9l3-7 2 3 2-5 2 5 2-3 3 7-4 6H5z',
   gate: 'M1 1h3v2h2V1h4v2h2V1h3v14h-5v-4a2 2 0 0 0-4 0v4H1z',
 };
@@ -4235,7 +4278,7 @@ function tag(className, kind, color) {
   const el = document.createElement('div');
   el.className = `tag ${className}`;
   el.style.setProperty('--side', color);
-  el.innerHTML = `<svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`;
+  el.innerHTML = `<svg viewBox="-1 -1 18 18"><path fill-rule="evenodd" d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`;
   $('tags').append(el);
   return el;
 }
@@ -4249,13 +4292,17 @@ function addView(unit) {
   const group = new THREE.Group();
   const body = fuse(figure(unit));
   const hex = HEX[unit.at];
-  const face = unit.side ? -0.75 : 0.75;
+  const face = waiting(unit);
   group.position.set(hex.x, heightAt(unit.at), hex.z);
   body.position.y = 0.12;
   body.rotation.y = face;
   body.scale.setScalar(FIGURE);
-  if (unit.side === 2) body.rotation.y = 0;
-  put(group, unit.side ? shapes.slab : shapes.disc, surfaces.cloth[unit.side > 1 ? 4 : g.who[unit.side]], 0, 0.06, 0);
+  const base = put(group, unit.side ? shapes.slab : shapes.disc, surfaces.cloth[unit.side > 1 ? 4 : g.who[unit.side]], 0, 0.06, 0);
+  if (unit.kind === 'hero') {
+    // a larger base with a golden edge
+    base.scale.set(1.2, 1, 1.2);
+    chunk(group, unit.side ? shapes.slab : shapes.disc, surfaces.gold, 0, 0.03, 0, 1.34, 0.5, 1.34);
+  }
   group.add(body);
   scene.add(group);
   const view = {
@@ -4267,6 +4314,7 @@ function addView(unit) {
     tag: tag(unit.side ? 'them' : 'us', unit.kind, tale(unit.side).color),
     jolt: 0,
     face,
+    idle: face,
   };
   views.set(unit.id, view);
   showHp(view);
@@ -4433,8 +4481,13 @@ function resized() {
   camera.clearViewOffset();
   fitCamera(23.2, 14.6, { tilt: 0.86, target: [0, 0, 0.1], margin: 0.92 });
   camera.setViewOffset(innerWidth, innerHeight, 0, Math.min(46, innerHeight * 0.06), innerWidth, innerHeight); // the panel sits below the map
+  lens.home.copy(camera.position);
+  placeCamera();
   fitPixels();
   shadows(true);
+  // Labels are as wide as half a hex, whatever the window, so that they never reach those of the neighbours.
+  const px = i => new THREE.Vector3(HEX[i].x, 0, HEX[i].z).project(camera).x * innerWidth * 0.5;
+  $('tags').style.setProperty('--tag', `${clamp((px(1) - px(0)) * 0.195, 10, 28).toFixed(1)}px`);
   [...$('spots').children].forEach((e, i) => {
     const p = new THREE.Vector3(HEX[i].x, 0, HEX[i].z - 0.62).project(camera);
     e.style.left = `${(((p.x + 1) / 2) * innerWidth).toFixed(1)}px`;
@@ -4516,7 +4569,9 @@ function fly(from, event) {
 
 function act(events) {
   const news = report(events);
+  const held = holding();
   for (const event of events) {
+    if (event.left === 0 && event.gate === undefined) lastBlow = event.to;
     if (event.type === 'move') {
       for (let n = 1; n < event.path.length; n++) {
         const a = spot(event.path[n - 1]);
@@ -4584,7 +4639,7 @@ function act(events) {
           }
         },
       });
-    else if (event.type === 'claim')
+    else if (event.type === 'claim') {
       step(0.35, {
         start() {
           const relic = relics.get(event.at);
@@ -4595,7 +4650,8 @@ function act(events) {
           [523, 659, 880].forEach((f, i) => setTimeout(() => sound(f, 0.25, 'triangle', f, 0.13), i * 80));
         },
       });
-    else if (event.type === 'join')
+      if (held?.side === event.side) step(1.6, { start: () => showHold(held) });
+    } else if (event.type === 'join')
       step(0.3, {
         start() {
           const unit = g.units.find(o => o.id === event.id);
@@ -4612,6 +4668,7 @@ function act(events) {
     else if (event.type === 'power')
       step(1.1, {
         start() {
+          tell(powerName(event.side));
           herald(powerName(event.side), event.side);
           shake = 0.25;
           for (const v of views.values())
@@ -4640,9 +4697,12 @@ function act(events) {
       const unit = g.units.find(o => o.id === event.id);
       const a = new THREE.Vector3(-1, 0.1, -9.8);
       const b = spot(unit.at);
-      step(1.5, {
+      if (!calm()) step(0.9, { start: () => goNear(-0.6, 0.8, -7.4, 0.55) });
+      step(1.9, {
         start() {
-          herald(say('wakes'), 2);
+          // read out at once, with where he is and what he does
+          urge(sentences([say('wakes'), placeAt(unit.at), say('n_fafnir')], LANG));
+          herald(say('wakes'), 2, { seconds: 3.4, more: say('n_fafnir'), big: true });
           dragonBeast.visible = false;
           addView(unit);
           shake = 0.8;
@@ -4660,6 +4720,7 @@ function act(events) {
           noise(0.4, 0.4, 400);
         },
       });
+      step(0.8, { end: goBack });
     } else if (event.type === 'heal')
       step(event.quick ? 0.08 : 0.3, {
         start() {
@@ -4675,7 +4736,10 @@ function act(events) {
     else if (event.type === 'turn')
       step(0.75, {
         start() {
-          herald(event.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: event.turn }), event.side);
+          const whose = event.side ? say('theirTurn', { who: heroOf(1) }) : say('turn', { n: event.turn });
+          tell(whose);
+          turnSign(whose, event.side);
+          if (held?.side === event.side && !g.over) showHold(held);
           if (!event.side) tell(news);
           if (event.side) sound(196, 0.4, 'triangle', 165, 0.14);
           else {
@@ -4689,6 +4753,13 @@ function act(events) {
 
 // The same in words, for those who can't see it: at once what the player's own orders did, but the enemy's whole turn
 // only as it ends, in a few lines. Returns those lines.
+// All relics in one hand. The line at the edge stays; its words are read out as it changes.
+function showHold(held) {
+  herald(holdText(held), held.side, { seconds: 2.2, big: true });
+  sound(held.side ? 196 : 392, 0.9, 'triangle', held.side ? 185 : 392, 0.14);
+  sound(held.side ? 233 : 587, 1.2, 'triangle', held.side ? 220 : 587, 0.1);
+}
+
 let foeTurn = []; // what has happened in the enemy's turn so far
 const MOST = 3;
 const several = (key, names) =>
@@ -4767,18 +4838,6 @@ function unitSpot(e, events) {
     : events.slice(k + 1).find(o => o.type === 'strike' && o.reply && o.id === e.foe);
   if (other) return other.to;
   return g.units.find(u => u.id === e.id).at;
-}
-
-let heraldTimer;
-function herald(text, side = 0, seconds = 0.95) {
-  tell(text);
-  $('herald').textContent = text;
-  $('herald').style.setProperty('--side', tale(side).color);
-  $('herald').className = `show ${side ? 'them' : 'us'}`;
-  clearTimeout(heraldTimer);
-  heraldTimer = setTimeout(() => {
-    $('herald').className = '';
-  }, seconds * 1000);
 }
 
 // ---- A round -------------------------------------------------------------------------------------
@@ -4887,6 +4946,7 @@ function reset() {
   wantEnd = wantUndo = false;
   closing = 0;
   arrow.visible = false;
+  clearEnding();
   drawLand();
   syncViews();
   paintRelics();
@@ -4985,7 +5045,8 @@ function mark() {
 
 const refuse = why => {
   sound(160, 0.12, 'square', 120, 0.06);
-  herald(why, 0, 1.6);
+  tell(why);
+  herald(why, 0, { seconds: 1.6 });
 };
 
 function press(i) {
@@ -5101,6 +5162,7 @@ function stepBack() {
   before = null;
   chosen = null;
   syncViews();
+  paintRelics();
   dirty = true;
   keep();
   sound(500, 0.1, 'triangle', 300, 0.08);
@@ -5119,7 +5181,7 @@ function update(dt) {
   }
   if (g.over) {
     closing += dt;
-    if (closing > 0.5) finish();
+    if (closing > 0.15) finish();
     return;
   }
   if (g.side) {
@@ -5364,20 +5426,15 @@ let lastInfo = '';
 let frames = 0;
 function money(mine) {
   const sites = relics.size;
-  const most = Math.max(...g.hold);
-  const who = g.hold[0] >= g.hold[1] ? 0 : 1;
+  const held = holding();
   const wake = WAKES - g.turn;
   put_('gold', say('gold', { n: g.gold[0], more: 2 + owned(0) }));
   put_('favour', say('favour', { n: g.favour[0] }));
   put_('sites', say('sites', { n: owned(0), all: sites, them: owned(1) }));
-  const omen = most
-    ? say(who ? 'theyHold' : 'youHold', { n: HOLD - most })
-    : !g.woken && wake <= 2
-      ? wake < 1
-        ? say('stirsNow')
-        : say('stirs', { n: wake })
-      : '';
-  if (omen && omen !== $('omen').textContent) tell(omen);
+  const omen = held ? holdText(held) : !g.woken && wake <= 2 ? (wake < 1 ? say('stirsNow') : say('stirs', { n: wake })) : '';
+  if (omen && omen !== $('omen').textContent && !g.over) (held && state === 'playing' ? urge : tell)(omen);
+  $('omen').style.setProperty('--side', held ? tale(held.side).color : PALETTE.yellow);
+  $('omen').classList.toggle('held', !!held);
   put_('omen', omen);
   $('omen').hidden = !omen;
   Object.keys(PRICE).forEach((pick, n) => {
@@ -5431,6 +5488,7 @@ function drawRings(ready) {
 function drawUnits(dt, mine, ready) {
   for (const [id, v] of views) {
     v.jolt = Math.max(0, v.jolt - dt * 4);
+    if (!scenes.length) v.face = v.idle;
     const turn = Math.atan2(Math.sin(v.face - v.body.rotation.y), Math.cos(v.face - v.body.rotation.y));
     v.body.rotation.y += turn * Math.min(1, dt * 14);
     v.body.position.x = Math.sin(v.jolt * 22) * v.jolt * 0.09;
@@ -5454,9 +5512,10 @@ function stirLand(dt) {
   flags.forEach((o, i) => {
     o.rotation.y = Math.sin(clock * 2.6 + i) * 0.25;
   });
-  for (const r of relics.values()) {
+  for (const [i, r] of relics) {
     r.rotation.y = clock * 1.2;
-    r.position.y = 1.5 + Math.sin(clock * 2 + r.id) * 0.08;
+    r.userData.high = damp(r.userData.high ?? 1.5, unitAt(i) ? 2.5 : 1.5, 6, dt); // above whoever stands there
+    r.position.y = r.userData.high + Math.sin(clock * 2 + r.id) * 0.08;
     r.userData.pop = Math.max(0, (r.userData.pop ?? 0) - dt * 1.5);
     const k = 1 + r.userData.pop;
     r.scale.set(0.17 * k, 0.26 * k, 0.17 * k);
@@ -5504,12 +5563,13 @@ function draw(dt) {
   }
   if (state !== 'paused' && state !== 'help') clock += dt;
   frames = (frames + 1) % 4;
-  shadows(scenes.length > 0 || state === 'title' || dirty || !frames); // figures only breathe between moves
+  shadows(scenes.length > 0 || state === 'title' || dirty || !frames || (g.over && state !== 'playing')); // figures only breathe between moves
   const playing = state === 'playing';
   const mine = playing && !g.side && !scenes.length && !g.over;
   if (dirty) mark();
+  glide(dt);
   drawSigns(mine);
-  $('spots').hidden = !names || !playing;
+  $('spots').hidden = !names || !playing || lens.near > 0;
   cursorMesh.visible = mine;
   cursorMesh.position.set(HEX[cursor].x, heightAt(cursor) + 0.06, HEX[cursor].z);
   cursorMesh.scale.setScalar(1 + Math.sin(clock * 5) * 0.025);
@@ -5517,6 +5577,8 @@ function draw(dt) {
   drawRings(ready);
   drawUnits(dt, mine, ready);
   stirLand(dt);
+  drawBeams(dt);
+  drawEnding(dt);
   music(g.woken ? 110 : 130.8, [0, 2, 3, 5, 7, 9, 10], playing && g.woken, playing || state === 'title');
   dragonBeast.scale.y = 0.42 * (1 + Math.sin(clock * 1.1) * 0.035);
   if (!calm()) {
@@ -5530,6 +5592,298 @@ function draw(dt) {
   if (text !== lastInfo) {
     lastInfo = text;
     showInfo(mine, head, line, ready);
+  }
+}
+// ---- What nobody should miss: the camera goes near, and the last moment of a battle is seen --------
+
+// The camera's place over the whole map, and a spot it can go near. near: 0 over the map, 1 at the spot.
+const lens = {
+  home: new THREE.Vector3(),
+  aim: new THREE.Vector3(0, 0, 0.1),
+  spot: new THREE.Vector3(),
+  share: 1,
+  aside: 0,
+  near: 0,
+  on: false,
+};
+
+function goNear(x, y, z, share, aside = 0) {
+  lens.spot.set(x, y, z);
+  lens.share = share; // of the usual distance
+  lens.aside = aside; // how far to the side the camera stands
+  lens.on = true;
+}
+
+const goBack = () => {
+  lens.on = false;
+};
+
+function placeCamera() {
+  const k = lens.near * lens.near * (3 - 2 * lens.near);
+  const target = lens.aim.clone().lerp(lens.spot, k);
+  camera.position
+    .copy(lens.home)
+    .sub(lens.aim)
+    .multiplyScalar(lerp(1, lens.share, k))
+    .add(target);
+  camera.position.x += lens.aside * k;
+  camera.lookAt(target);
+  camera.updateMatrixWorld();
+}
+
+function glide(dt) {
+  const was = lens.near;
+  const still = calm();
+  // With less motion the camera never travels: it is near for the last picture, and else over the map.
+  if (still) lens.near = lens.on && g.over ? 1 : 0;
+  else lens.near = clamp(lens.near + (lens.on ? dt : -dt) / 1.1, 0, 1);
+  if (lens.near !== was) placeCamera();
+}
+
+// ---- News in large letters, low on the map where no dragon lies ------------------------------------
+let heraldTimer;
+function herald(text, side = 0, { seconds = 0.95, more = '', big = false } = {}) {
+  $('herald').replaceChildren(
+    ...[text, more].filter(Boolean).map((line, n) => {
+      const el = document.createElement(n ? 'small' : 'b');
+      el.textContent = line;
+      return el;
+    }),
+  );
+  $('herald').style.setProperty('--side', tale(side).color);
+  $('herald').className = `show ${big ? 'big' : ''}`;
+  clearTimeout(heraldTimer);
+  heraldTimer = setTimeout(() => {
+    $('herald').className = '';
+  }, seconds * 1000);
+}
+
+// Whose turn it is, small and at the edge. The enemy's stays for as long as the enemy moves.
+let turnTimer;
+function turnSign(text, side) {
+  $('whose').textContent = text;
+  $('whose').style.setProperty('--side', tale(side).color);
+  $('whose').className = `show ${side ? 'them' : 'us'}`;
+  clearTimeout(turnTimer);
+  if (!side) turnTimer = setTimeout(hideTurn, 1600);
+}
+
+const hideTurn = () => {
+  $('whose').className = '';
+};
+
+// How long all relics still have to be held, in words.
+const holdText = held => (held ? say(held.side ? 'theyHold' : 'youHold', { n: held.left }) : '');
+
+// ---- Light over the relics while one side holds them all -------------------------------------------
+const beams = [];
+let beamsUp = 0;
+function drawBeams(dt) {
+  const held = g.over?.how === 'relics' ? { side: g.over.winner, left: 0 } : holding();
+  beamsUp = calm() ? +!!held : clamp(beamsUp + (held ? dt : -dt) * 1.4, 0, 1);
+  if (!beams.length)
+    for (let n = 0; n < 3; n++) {
+      const beam = put(
+        scene,
+        new THREE.CylinderGeometry(1, 1, 1, 18, 1, true).translate(0, 0.5, 0),
+        new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }),
+        0,
+        0,
+        0,
+        false,
+      );
+      beam.receiveShadow = false;
+      beams.push(beam);
+    }
+  [...relics.keys()].forEach((i, n) => {
+    const beam = beams[n];
+    beam.visible = beamsUp > 0;
+    if (held) beam.material.color.set(tale(held.side).color);
+    beam.material.opacity = (DARK ? 0.3 : 0.42) * beamsUp;
+    beam.position.set(HEX[i].x, heightAt(i), HEX[i].z);
+    const wide = held ? 0.16 + (HOLD - held.left) * 0.05 : 0.16; // wider with every turn
+    beam.scale.set(wide, 7 * beamsUp, wide);
+  });
+}
+
+// ---- The gates: whole, and falling ------------------------------------------------------------------
+const gates = [];
+function buildGate(side, whole = true) {
+  if (gates[side]) scrap(gates[side]);
+  const i = GATES[side];
+  const gate = new THREE.Group();
+  gate.position.set(HEX[i].x, heightAt(i), HEX[i].z);
+  const first = flags.length;
+  [longhall, castle, temple, longhall][g.who[side]](gate, g.who[side]);
+  gate.userData.flag = flags[first];
+  gate.userData.flagAt = flags[first].position.y;
+  if (whole) fuse(gate, new Set(flags));
+  scene.add(gate);
+  gates[side] = gate;
+  return gate;
+}
+
+// Every part falls by itself, and ends low on the ground, leaning or lying.
+function breakGate(side) {
+  const gate = buildGate(side, false);
+  gate.userData.parts = [...gate.children].map((mesh, n) => {
+    const { x, y, z } = mesh.position;
+    const tall = mesh.scale.y > Math.max(mesh.scale.x, mesh.scale.z) * 1.4;
+    const out = 1.15 + chance(n) * 0.5;
+    return {
+      mesh,
+      high: mesh.scale.y,
+      low: tall ? 1 : 0.5, // a roof sinks in
+      from: mesh.position.clone(),
+      turn: mesh.rotation.clone(),
+      to: new THREE.Vector3(x * out + (chance(n + 50) - 0.5) * 0.5, 0.05 + chance(n + 9) * 0.16, z * out + (chance(n + 70) - 0.5) * 0.5),
+      tilt: [(chance(n + 20) - 0.5) * (tall ? 2.8 : 0.9), (chance(n + 30) - 0.5) * (tall ? 2.8 : 0.9)],
+      wait: chance(n + 40) * 0.45 + (y < 0.4 ? 0.2 : 0),
+      time: 0.35 + Math.sqrt(y) * 0.45,
+    };
+  });
+  return gate;
+}
+
+function fallGate(side, t) {
+  for (const { mesh, high, low, from, turn, to, tilt, wait, time } of gates[side].userData.parts) {
+    const k = clamp((t - wait) / time, 0, 1);
+    mesh.position.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k * k), lerp(from.z, to.z, k));
+    mesh.scale.y = high * lerp(1, low, k);
+    mesh.rotation.set(turn.x + tilt[0] * k, turn.y, turn.z + tilt[1] * k);
+  }
+}
+
+const dust = [];
+function drawDust(at, t) {
+  if (!dust.length) {
+    const grey = new THREE.MeshBasicMaterial({
+      color: mix(PALETTE.foreground, PALETTE.background, 0.45),
+      transparent: true,
+      depthWrite: false,
+    });
+    for (let n = 0; n < 12; n++) dust.push(put(scene, shapes.smooth, grey, 0, 0, 0, false));
+  }
+  const k = clamp(t / 1.9, 0, 1);
+  dust[0].material.opacity = 0.34 * (1 - k);
+  dust.forEach((puff, n) => {
+    puff.visible = k > 0 && k < 1;
+    const a = (n / dust.length) * TAU;
+    const far = (0.4 + chance(n) * 0.5) * (1 + k * 1.3);
+    puff.position.set(HEX[at].x + Math.cos(a) * far, 0.25 + k * (0.3 + chance(n + 5) * 0.7), HEX[at].z + Math.sin(a) * far);
+    puff.scale.setScalar(0.2 + k * (0.3 + chance(n + 8) * 0.35));
+  });
+}
+
+// ---- The last moment ---------------------------------------------------------------------------------
+// What the picture shows after the battle is decided: the gate that falls, the three lit relics, where the last of an
+// army fell, or the flag coming down for who gives up. The camera sets out as soon as the last blow is on its way.
+let lastBlow = null; // the hex where a unit was last struck down
+let ending = null; // { t, done }
+let stone = null; // sword and shield left where the last of them fell
+const lastMoment = () => (calm() ? 2.4 : { gate: 4.4, relics: 3.8, army: 3.6, yield: 2.8 }[g.over.how]);
+
+function goToEnd() {
+  const { how, winner } = g.over;
+  const lost = HEX[GATES[1 - winner]];
+  if (how === 'relics') goNear(0, 0.6, 0, 0.72);
+  else if (how === 'army' && lastBlow !== null) {
+    // from the side where the striker doesn't stand
+    const { x, z } = HEX[lastBlow];
+    const close = g.units.toSorted((a, b) => gap(a.at, lastBlow) - gap(b.at, lastBlow))[0];
+    goNear(x, 0.6, z, 0.4, close && HEX[close.at].x > x ? -5 : 5);
+  } else goNear(lost.x, 0.5, lost.z, 0.33, Math.sign(lost.x) * 4.5); // from outside the map, where nobody stands in front
+}
+
+function clearEnding() {
+  ending = null;
+  lastBlow = null;
+  if (stone) scrap(stone);
+  stone = null;
+  for (const puff of dust) puff.visible = false;
+  lens.on = false;
+  lens.near = 0;
+  beamsUp = 0;
+  hideTurn();
+  clearTimeout(heraldTimer);
+  $('herald').className = '';
+  placeCamera();
+}
+
+function once(name, at, run) {
+  if (ending.t < at || ending.done.has(name)) return;
+  ending.done.add(name);
+  run();
+}
+
+const thud = loud => {
+  noise(1.3, loud, 320);
+  sound(90, 0.9, 'sawtooth', 38, 0.12 * loud);
+};
+
+const ENDINGS = {
+  gate(loser) {
+    const at = GATES[loser];
+    once('break', 0, () => breakGate(loser));
+    fallGate(loser, ending.t - 0.7);
+    if (!calm()) drawDust(at, ending.t - 1);
+    once('crack', 0.6, () => noise(0.35, 0.5, 900));
+    once('fall', 1, () => {
+      thud(0.6);
+      if (calm()) return;
+      shake = 0.6;
+      burst(HEX[at].x, 0.8, HEX[at].z, tale(1 - loser).color, 60, 4);
+    });
+    once('settle', 1.7, () => thud(0.3));
+  },
+  relics(loser) {
+    [...relics.entries()].forEach(([i, relic], n) =>
+      once(`relic${n}`, 0.5 + n * 0.5, () => {
+        sound(523 * 2 ** (n / 3), 0.9, 'triangle', 523 * 2 ** (n / 3), 0.14);
+        if (calm()) return;
+        relic.userData.pop = 1.4;
+        burst(HEX[i].x, 1.9, HEX[i].z, tale(1 - loser).color, 50, 4);
+      }),
+    );
+  },
+  army(loser) {
+    if (lastBlow === null) return;
+    const { x, z } = HEX[lastBlow];
+    once('stone', 0, () => {
+      stone = new THREE.Group();
+      stone.position.set(x, heightAt(lastBlow), z);
+      const cloth = surfaces.cloth[g.who[loser]];
+      chunk(stone, shapes.box, surfaces.steel, 0, 0.55, 0, 0.14, 1.1, 0.05);
+      chunk(stone, shapes.box, surfaces.gold, 0, 1.05, 0, 0.42, 0.08, 0.08);
+      chunk(stone, shapes.rod, surfaces.wood, 0, 1.2, 0, 0.04, 0.26, 0.04);
+      chunk(stone, shapes.rod, cloth, 0.1, 0.3, 0.3, 0.34, 0.06, 0.34).rotation.x = 1.1;
+      chunk(stone, shapes.smooth, surfaces.gold, 0.1, 0.34, 0.34, 0.1);
+      stone.rotation.z = 0.12;
+      stone.scale.setScalar(1.35);
+      scene.add(stone);
+      thud(0.3);
+    });
+    stone.position.y = heightAt(lastBlow) + (1 - clamp(ending.t / 0.35, 0, 1)) * 2.5;
+  },
+  yield(loser) {
+    const { flag, flagAt } = gates[loser].userData;
+    flag.position.y = flagAt - 0.5 * clamp((ending.t - 0.5) / 1.5, 0, 1);
+    once('down', 0.5, () => sound(330, 1.2, 'triangle', 165, 0.12));
+  },
+};
+
+// The last picture: the winners cheer, and who yields bows. It goes on behind the page with the words.
+function drawEnding(dt) {
+  if (!g.over || ['title', 'help', 'options'].includes(state)) return;
+  if (!calm() || state !== 'playing') goToEnd();
+  if (state === 'playing') return;
+  ending ??= { t: 0, done: new Set() };
+  ending.t = calm() ? 99 : ending.t + dt;
+  const { how, winner } = g.over;
+  ENDINGS[how](1 - winner);
+  for (const [id, v] of views) {
+    if (v.side === winner && !calm()) v.body.position.y = 0.12 + Math.abs(Math.sin(ending.t * 5.5 + id)) * 0.24;
+    if (v.side === 1 - winner && how === 'yield') v.body.rotation.x = 0.4 * clamp(ending.t - 0.4, 0, 1);
   }
 }
 // =============================================================================
@@ -5567,7 +5921,26 @@ function endRound(won, { title, detail } = {}) {
   $('over-best').textContent = isBest ? say('newBest') : '';
   log('info', 'ended', { won, title, score });
   _keepLog();
-  show(won ? 'won' : 'over');
+  _afterMoment = won ? 'won' : 'over';
+  _momentLeft = typeof lastMoment === 'function' ? lastMoment(won) : 0;
+  _sinceEnd = 0;
+  show(_momentLeft > 0 ? 'ending' : _afterMoment);
+}
+
+// What happened last deserves a look before the page with the words covers it. A game that wants this says for how many
+// seconds, `const lastMoment = won => (won ? 3 : 2);`, and draws it while `state` is 'ending'; sinceEnd() counts up from 0.
+// Everything is saved by then. Any of the main keys goes on to the page.
+let _momentLeft = 0;
+let _sinceEnd = 0;
+let _afterMoment = 'over';
+const sinceEnd = () => _sinceEnd;
+
+function _holdMoment(dt) {
+  _sinceEnd += dt;
+  _momentLeft -= dt;
+  // The key that ended the round may still be hammered: it does not count at once.
+  const skip = _sinceEnd > 0.6 && (wasPressed('action') || wasPressed('pause') || wasClicked(0));
+  if (_momentLeft <= 0 || skip) show(_afterMoment);
 }
 
 for (const line of document.querySelectorAll('.leave')) line.hidden = !canLeave();
@@ -5605,7 +5978,8 @@ function _frame(dt) {
     _muted = !_muted;
     saved.set('muted', _muted);
   }
-  if (state === 'help') {
+  if (state === 'ending') _holdMoment(dt);
+  else if (state === 'help') {
     const way = (_pressed.has('ArrowDown') ? 1 : 0) - (_pressed.has('ArrowUp') ? 1 : 0);
     if (way && $('help').scrollHeight > $('help').clientHeight + 1)
       $('help').scrollBy(0, way * 100); // more than fits: these keys read on

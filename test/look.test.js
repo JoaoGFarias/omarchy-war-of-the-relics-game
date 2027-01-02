@@ -112,3 +112,21 @@ test('the enemy turn in short', () => {
   assert.deepEqual(news, { lost: [mine], fallen: [theirs], hurt: [hero], healed: [ram], gate: false, taken: [40] });
   assert.equal(L.newsOf([{ type: 'strike', id: 2, gate: 0, dealt: 2 }], was).gate, true);
 });
+
+test('who holds every relic, and for how many turns more', () => {
+  field(unit(1, 0, 'hero', 1, 4));
+  const [a, b, c] = [W.at(6, 1), W.at(6, 4), W.at(6, 7)];
+  for (const i of [a, b, c]) W.g.land[i] = 'shrine';
+  W.g.hold = [1, 3];
+  assert.equal(L.holding(), null, 'nobody has any');
+  W.g.own = { [a]: 0, [b]: 0 };
+  assert.equal(L.holding(), null, 'one is still free');
+  W.g.own = { [a]: 0, [b]: 0, [c]: 1 };
+  assert.equal(L.holding(), null, 'one is the enemy’s');
+  W.g.own = { [a]: 0, [b]: 0, [c]: 0 };
+  assert.deepEqual(L.holding(), { side: 0, left: 3 });
+  W.g.own = { [a]: 1, [b]: 1, [c]: 1 };
+  assert.deepEqual(L.holding(), { side: 1, left: 1 });
+  W.g.hold = [0, 0];
+  assert.deepEqual(L.holding(), { side: 1, left: 4 }, 'as soon as the last one is taken');
+});

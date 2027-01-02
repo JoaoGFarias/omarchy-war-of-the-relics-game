@@ -23,6 +23,10 @@ async () => {
   out.yielded = $('over-title').textContent === 'YOU YIELD';
   const ends = [];
   const t0 = Date.now(); // whole battles, both sides played by the computer, every blow drawn
+  const page = async () => {
+    for (let i = 0; i < 300 && T.state === 'ending'; i++) await wait(50);
+  }; // the last moment of a battle comes before its page
+  await page();
   for (let n = 0; n < 4 && Date.now() - t0 < 25000; n++) {
     key('n', 'KeyN');
     for (let i = 0; i < 100 && T.state !== 'playing'; i++) await wait(50);
@@ -35,7 +39,7 @@ async () => {
       T.tick(60);
       if (k % 40 === 0) await wait(0);
     }
-    await wait(100);
+    await page();
     ends.push(`${$('over-title').textContent}: ${$('over-detail').textContent}`);
   }
   out.ended = ends.length > 1 && new Set(ends).size > 1 && T.state !== 'playing';

@@ -80,7 +80,7 @@ function materials() {
     horse: matte(mix(PALETTE.orange, '#000000', 0.55)),
     grey: matte(mix(PALETTE.foreground, '#ffffff', 0.45)),
     sail: matte(mix(PALETTE.red, PALETTE.yellow, 0.4), { side: THREE.DoubleSide }),
-    down: matte(mix(PALETTE.foreground, '#ffffff', 0.7), { side: THREE.DoubleSide }),
+    down: matte(mix(PALETTE.foreground, '#ffffff', 0.7), { side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.16 }),
     lamp: glowing(mix(PALETTE.yellow, PALETTE.orange, 0.3)),
     cloth: [...TALES, { color: PALETTE.red }].map(l =>
       matte(l.color, { emissive: l.color, emissiveIntensity: 0.16, side: THREE.DoubleSide }),
@@ -230,7 +230,7 @@ function drawLand() {
     const n = k => chance(hex.i * 7 + k);
     if (kind === 'forest')
       for (let k = 0; k < 5; k++) {
-        const a = (k / 5) * TAU + n(1);
+        const a = Math.PI * (0.86 + k * 0.32) + n(1) * 0.2; // open to the front, so that whoever stands here is seen
         const d = 0.55 + n(k + 2) * 0.12;
         (west ? pine : oak)(tile, Math.cos(a) * d, Math.sin(a) * d, 0.75 + n(k + 8) * 0.45, surfaces.leaf[west ? 1 : 0]);
       }
@@ -263,12 +263,10 @@ function drawLand() {
       }
     if (kind === 'plain' && n(5) < 0.4)
       for (let k = 0; k < 3; k++) chunk(tile, shapes.cone, surfaces.leaf[k % 2], n(k) - 0.5, 0.06, n(k + 9) - 0.5, 0.035, 0.16, 0.035);
-    if (kind === 'gate') {
-      const side = hex.x < 0 ? 0 : 1;
-      [longhall, castle, temple, longhall][g.who[side]](tile, g.who[side]);
-    }
   }
-  fuse(landGroup, new Set([...waves, ...flags, ...relics.values()]));
+  fuse(landGroup, new Set([...waves, ...relics.values()]));
+  buildGate(0);
+  buildGate(1);
 }
 
 function temple(tile, t) {
@@ -463,7 +461,9 @@ function wyrm(body) {
   }
 }
 
-// Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps.
+// Norse horns, Arthur's plumes and kite shields, Greek crests, the Geats' boar-crested caps. Each kind has an outline of
+// its own, so that it is known from above without its colour: the hero's raised sword and crown, the warrior's broad disc,
+// the long pike beside a tall shield, the archer's big bow, horse, sail, wheels and wings.
 function figure(unit) {
   const body = new THREE.Group();
   if (unit.kind === 'fafnir') {
@@ -473,22 +473,14 @@ function figure(unit) {
   const side = g.who[unit.side];
   const cloth = surfaces.cloth[side];
   const trim = surfaces.trim[side];
-  const wings = (person, y, k) => {
+  const wings = (parent, y, k, lift = 0.55) => {
     for (const e of [-1, 1]) {
-      const w = put(person, shapes.feather, surfaces.down, e * 0.1, y, -0.12);
+      const w = put(parent, shapes.feather, surfaces.down, e * 0.1, y, -0.12);
       w.scale.set(e * k, k, k);
-      w.rotation.y = e * 0.5;
+      w.rotation.set(0, e * 0.3, e * lift);
     }
   };
-  const man = (x, y, z, k = 1) => {
-    const person = new THREE.Group();
-    person.position.set(x, y, z);
-    person.scale.setScalar(k);
-    body.add(person);
-    put(person, shapes.robe, cloth);
-    chunk(person, shapes.rod, trim, 0, 0.3, 0, 0.235, 0.07, 0.235);
-    chunk(person, shapes.smooth, surfaces.skin, 0, 0.8, 0, 0.145);
-    put(person, shapes.helm, surfaces.steel, 0, 0.82, 0);
+  const crest = person => {
     if (side === 1) chunk(person, shapes.box, cloth, 0, 1.02, -0.02, 0.05, 0.14, 0.26);
     if (side === 2) {
       chunk(person, shapes.box, trim, 0, 1.03, -0.03, 0.06, 0.2, 0.36);
@@ -499,117 +491,155 @@ function figure(unit) {
       chunk(person, shapes.cone, surfaces.gold, 0, 1.03, 0.05, 0.05, 0.16, 0.09);
     }
     if (!side) for (const e of [-1, 1]) chunk(person, shapes.cone, surfaces.gold, e * 0.19, 0.95, 0, 0.04, 0.2, 0.04).rotation.z = -e * 0.5;
+  };
+  const man = ({ x = 0, y = 0, z = 0, k = 1, wide = k, robe = cloth, belt = trim, helm = surfaces.steel, crested = true }) => {
+    const person = new THREE.Group();
+    person.position.set(x, y, z);
+    person.scale.set(wide, k, wide);
+    body.add(person);
+    put(person, shapes.robe, robe);
+    chunk(person, shapes.rod, belt, 0, 0.3, 0, 0.245, 0.09, 0.245);
+    chunk(person, shapes.smooth, surfaces.skin, 0, 0.8, 0, 0.145);
+    if (helm) put(person, shapes.helm, helm, 0, 0.82, 0);
+    if (crested) crest(person);
     return person;
   };
-  const shield = (person, x, y, z, k = 1) => {
-    if (side === 1) return chunk(person, shapes.kite, trim, x, y, z, k);
-    chunk(person, shapes.rod, trim, x, y, z, 0.2 * k, 0.05, 0.2 * k).rotation.x = Math.PI / 2;
-    chunk(person, shapes.smooth, surfaces.gold, x, y, z + 0.04, 0.06 * k);
+  const disc = (parent, x, y, z, r) => {
+    chunk(parent, shapes.rod, surfaces.steel, x, y, z, r, 0.05, r).rotation.x = Math.PI / 2;
+    chunk(parent, shapes.rod, trim, x, y, z + 0.015, r * 0.8, 0.05, r * 0.8).rotation.x = Math.PI / 2;
+    chunk(parent, shapes.smooth, surfaces.gold, x, y, z + 0.05, r * 0.3);
   };
-  const sword = (person, x, y, z, k = 1) => {
-    const w = new THREE.Group();
-    w.position.set(x, y, z);
-    w.rotation.z = -0.35;
-    person.add(w);
-    chunk(w, shapes.box, surfaces.steel, 0, 0.34 * k, 0, 0.06 * k, 0.56 * k, 0.025);
-    chunk(w, shapes.box, surfaces.gold, 0, 0.05 * k, 0, 0.2 * k, 0.04 * k, 0.05);
-    chunk(w, shapes.rod, surfaces.wood, 0, -0.04 * k, 0, 0.025 * k, 0.14 * k, 0.025 * k);
+  const pike = (parent, x, y, z, long) => {
+    const pole = new THREE.Group();
+    pole.position.set(x, y, z);
+    parent.add(pole);
+    chunk(pole, shapes.rod, surfaces.wood, 0, long / 2, 0, 0.03, long, 0.03);
+    chunk(pole, shapes.cone, surfaces.steel, 0, long + 0.12, 0, 0.085, 0.3, 0.05);
+    return pole;
   };
-  const spear = (person, x, y, z, long = 1.25) => {
-    chunk(person, shapes.rod, surfaces.wood, x, y + long / 2, z, 0.022, long, 0.022);
-    chunk(person, shapes.cone, surfaces.steel, x, y + long + 0.08, z, 0.055, 0.2, 0.03);
-  };
-  if (unit.kind === 'hero') {
-    const person = man(0, 0, 0, 1.22);
-    put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.03);
-    sword(person, 0.3, 0.42, 0.08, 1.35);
-    shield(person, -0.24, 0.42, 0.17);
-    chunk(person, shapes.rod, surfaces.gold, 0, 0.87, 0, 0.175, 0.05, 0.175);
-  }
-  if (unit.kind === 'warrior') {
-    const person = man(0, 0, 0);
-    shield(person, -0.2, 0.4, 0.2, 1.1);
-    if (side % 3) sword(person, 0.3, 0.4, 0.05, 1.1);
-    else {
-      chunk(person, shapes.rod, surfaces.wood, 0.31, 0.5, 0.05, 0.025, 0.75, 0.025);
-      chunk(person, shapes.box, surfaces.steel, 0.39, 0.78, 0.05, 0.18, 0.2, 0.03);
+  const horse = coat => {
+    chunk(body, shapes.smooth, coat, 0, 0.45, 0, 0.23, 0.23, 0.5);
+    chunk(body, shapes.rod, coat, 0, 0.74, 0.45, 0.1, 0.5, 0.14).rotation.x = 0.6;
+    chunk(body, shapes.smooth, coat, 0, 0.96, 0.66, 0.1, 0.12, 0.23);
+    for (const x of [-0.13, 0.13]) {
+      chunk(body, shapes.cone, coat, x * 0.5, 1.1, 0.52, 0.035, 0.14, 0.035);
+      for (const z of [-0.33, 0.33]) chunk(body, shapes.rod, coat, x, 0.19, z, 0.05, 0.4, 0.05);
     }
-  }
-  if (unit.kind === 'spear') {
-    const person = man(0, 0, 0);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.1, 0.38, 0.24, 1.35);
-  }
-  if (unit.kind === 'archer') {
-    const person = man(0, 0, 0, 0.94);
-    put(person, shapes.bow, surfaces.wood, 0.2, 0.48, 0.18).rotation.z = -Math.PI * 0.55;
-    chunk(person, shapes.rod, surfaces.steel, 0.24, 0.48, 0.2, 0.008, 0.56, 0.008);
-    chunk(person, shapes.rod, surfaces.wood, -0.08, 0.6, -0.22, 0.07, 0.36, 0.07).rotation.z = 0.3;
-  }
-  if (unit.kind === 'valkyrie') {
-    const person = man(0, 0.06, 0);
-    wings(person, 0.45, 1.15);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.22, 0.42, 0.18);
-  }
-  if (unit.kind === 'knight') {
-    const person = man(0, 0, 0, 1.08);
-    put(person, shapes.cape, trim, 0, 0.34, -0.03);
-    shield(person, -0.16, 0.42, 0.24, 1.6);
-    sword(person, 0.32, 0.42, 0.06, 1.25);
-  }
-  if (unit.kind === 'crew') {
-    const hull = chunk(body, shapes.smooth, surfaces.wood, 0, 0.16, 0, 0.32, 0.2, 0.62);
-    hull.castShadow = true;
-    for (const e of [-1, 1]) {
-      chunk(body, shapes.cone, surfaces.wood, 0, 0.42, e * 0.56, 0.06, 0.5, 0.06).rotation.x = e * 0.35;
-      for (const z of [-0.25, 0.05, 0.35])
-        chunk(body, shapes.rod, z ? cloth : surfaces.gold, e * 0.31, 0.24, z, 0.11, 0.03, 0.11).rotation.z = Math.PI / 2;
-    }
-    const person = man(0, 0.22, -0.05, 0.85);
-    spear(person, 0.3, 0.05, 0.05);
-    shield(person, -0.22, 0.42, 0.18);
-  }
-  if (unit.kind === 'rider' || unit.kind === 'pegasus') {
-    if (unit.kind === 'pegasus') wings(body, 0.5, 1.5);
-    const coat = unit.kind === 'pegasus' || side === 1 ? surfaces.grey : surfaces.horse;
-    chunk(body, shapes.smooth, coat, 0, 0.4, 0, 0.19, 0.19, 0.4);
-    chunk(body, shapes.rod, coat, 0, 0.62, 0.38, 0.09, 0.4, 0.11).rotation.x = 0.6;
-    chunk(body, shapes.smooth, coat, 0, 0.8, 0.54, 0.09, 0.1, 0.19);
-    for (const x of [-0.11, 0.11]) for (const z of [-0.25, 0.25]) chunk(body, shapes.rod, coat, x, 0.17, z, 0.04, 0.36, 0.04);
-    chunk(body, shapes.box, cloth, 0, 0.45, -0.04, 0.42, 0.2, 0.36);
-    chunk(body, shapes.cone, surfaces.dark, 0, 0.4, -0.45, 0.06, 0.4, 0.06).rotation.x = 0.4;
-    const person = man(0, 0.48, -0.05, 0.72);
-    spear(person, 0.3, -0.05, 0.1, 1.2);
-    shield(person, -0.24, 0.4, 0.15);
-  }
-  if (unit.kind === 'ram') {
-    put(body, shapes.tent, cloth, 0, 0.52, -0.42);
-    for (const x of [-0.29, 0.29])
-      for (const z of [-0.3, 0.26]) {
-        chunk(body, shapes.rod, surfaces.wood, x, 0.36, z, 0.03, 0.4, 0.03);
-        chunk(body, shapes.rod, surfaces.dark, x, 0.15, z, 0.15, 0.07, 0.15).rotation.z = Math.PI / 2;
+    chunk(body, shapes.box, cloth, 0, 0.5, -0.04, 0.5, 0.24, 0.42);
+    chunk(body, shapes.cone, surfaces.dark, 0, 0.45, -0.56, 0.08, 0.5, 0.08).rotation.x = 0.4;
+  };
+  const draw = {
+    hero() {
+      const person = man({ k: 1.34, wide: 1.3, helm: surfaces.gold, crested: false });
+      put(person, shapes.cape, surfaces.gold, 0, 0.34, -0.05);
+      for (let n = 0; n < 6; n++) {
+        const a = (n / 6) * TAU;
+        chunk(person, shapes.cone, surfaces.gold, Math.sin(a) * 0.15, 0.98, Math.cos(a) * 0.15, 0.045, 0.22, 0.045);
       }
-    chunk(body, shapes.rod, surfaces.wood, 0, 0.38, 0.12, 0.1, 1.05, 0.1).rotation.x = Math.PI / 2;
-    chunk(body, shapes.cone, surfaces.steel, 0, 0.38, 0.72, 0.15, 0.24, 0.15).rotation.x = Math.PI / 2;
-  }
+      const sword = new THREE.Group();
+      sword.position.set(0.3, 0.55, 0.1);
+      sword.rotation.z = -0.3;
+      person.add(sword);
+      chunk(sword, shapes.box, surfaces.steel, 0, 0.5, 0, 0.11, 0.85, 0.035);
+      chunk(sword, shapes.box, surfaces.gold, 0, 0.06, 0, 0.3, 0.06, 0.06);
+    },
+    warrior() {
+      const person = man({ k: 0.98, wide: 1.22 });
+      disc(person, -0.12, 0.38, 0.27, 0.27);
+      chunk(person, shapes.rod, surfaces.wood, 0.34, 0.62, 0.05, 0.03, 0.85, 0.03);
+      chunk(person, shapes.box, surfaces.steel, 0.37, 0.94, 0.05, 0.3, 0.24, 0.04);
+    },
+    spear() {
+      const person = man({ k: 1.02, wide: 0.9, robe: surfaces.steel, belt: cloth });
+      const pole = pike(body, 0.33, 0, 0.05, 1.5);
+      chunk(pole, shapes.box, cloth, 0.14, 1.32, 0, 0.26, 0.17, 0.02);
+      chunk(person, shapes.box, trim, -0.1, 0.37, 0.28, 0.42, 0.68, 0.05);
+      chunk(person, shapes.box, cloth, -0.1, 0.37, 0.3, 0.1, 0.68, 0.05);
+    },
+    archer() {
+      const person = man({ k: 0.9, wide: 0.82, robe: surfaces.horse, belt: cloth, helm: null, crested: false });
+      chunk(person, shapes.cone, cloth, 0, 0.94, -0.03, 0.23, 0.42, 0.23);
+      const bow = put(body, shapes.bow, surfaces.down, 0.2, 0.5, 0.28);
+      bow.scale.set(1.75, 1.75, 2.2);
+      bow.rotation.z = -Math.PI * 0.55;
+      chunk(body, shapes.rod, surfaces.down, 0.12, 0.5, 0.28, 0.012, 1, 0.012);
+      chunk(body, shapes.rod, surfaces.gold, 0.28, 0.5, 0.3, 0.025, 0.85, 0.025).rotation.z = Math.PI / 2;
+    },
+    valkyrie() {
+      const person = man({ y: 0.34, robe: surfaces.down, belt: cloth, crested: false });
+      wings(person, 0.5, 1.5);
+      wings(person, 0.84, 0.55);
+      pike(person, 0.3, -0.1, 0.1, 1.1);
+    },
+    knight() {
+      const person = man({ k: 1.08, wide: 1.1, robe: surfaces.steel, belt: surfaces.steel });
+      put(person, shapes.cape, cloth, 0, 0.34, -0.05);
+      chunk(person, shapes.kite, surfaces.down, 0, 0.42, 0.25, 1.7);
+      chunk(person, shapes.box, cloth, 0, 0.42, 0.34, 0.1, 0.62, 0.03);
+      chunk(person, shapes.box, cloth, 0, 0.52, 0.34, 0.44, 0.1, 0.03);
+      chunk(person, shapes.cone, cloth, 0, 1.2, -0.05, 0.09, 0.5, 0.09).rotation.x = -0.3;
+    },
+    crew() {
+      chunk(body, shapes.smooth, surfaces.wood, 0, 0.2, 0, 0.32, 0.22, 0.72);
+      for (const e of [-1, 1]) {
+        chunk(body, shapes.cone, surfaces.wood, 0, 0.52, e * 0.68, 0.08, 0.62, 0.08).rotation.x = e * 0.35;
+        for (const z of [-0.3, 0, 0.3])
+          chunk(body, shapes.rod, z ? cloth : surfaces.gold, e * 0.32, 0.3, z, 0.13, 0.03, 0.13).rotation.z = Math.PI / 2;
+      }
+      chunk(body, shapes.rod, surfaces.wood, 0, 0.75, 0, 0.03, 1.2, 0.03);
+      const sail = new THREE.Group();
+      sail.position.set(0, 0.95, 0);
+      sail.rotation.y = -0.85;
+      body.add(sail);
+      for (let n = 0; n < 5; n++) chunk(sail, shapes.box, n % 2 ? surfaces.down : cloth, (n - 2) * 0.17, 0, 0.04, 0.17, 0.56, 0.03);
+      man({ y: 0.24, z: -0.38, k: 0.62 });
+    },
+    rider() {
+      horse(surfaces.horse);
+      const person = man({ y: 0.55, z: -0.05, k: 0.72 });
+      const lance = pike(person, 0.3, 0.3, -0.5, 1.4);
+      lance.rotation.x = 1.25;
+      disc(person, -0.25, 0.36, 0.1, 0.2);
+    },
+    pegasus() {
+      const before = body.children.length;
+      wings(body, 0.6, 2, 1);
+      horse(surfaces.down);
+      man({ y: 0.55, z: -0.05, k: 0.66 });
+      for (const o of body.children.slice(before)) o.position.y += 0.3; // he flies
+    },
+    ram() {
+      put(body, shapes.tent, cloth, 0, 0.58, -0.5).scale.set(1.15, 1, 1.1);
+      for (const x of [-0.33, 0.33])
+        for (const z of [-0.34, 0.24]) {
+          chunk(body, shapes.rod, surfaces.wood, x, 0.4, z, 0.035, 0.42, 0.035);
+          chunk(body, shapes.rod, surfaces.dark, x, 0.19, z, 0.19, 0.08, 0.19).rotation.z = Math.PI / 2;
+          chunk(body, shapes.rod, surfaces.gold, x * 1.12, 0.19, z, 0.06, 0.09, 0.06).rotation.z = Math.PI / 2;
+        }
+      chunk(body, shapes.rod, surfaces.wood, 0, 0.42, 0.2, 0.13, 1.2, 0.13).rotation.x = Math.PI / 2;
+      chunk(body, shapes.cone, surfaces.steel, 0, 0.42, 0.86, 0.21, 0.34, 0.21).rotation.x = Math.PI / 2;
+    },
+  };
+  draw[unit.kind]();
   return body;
 }
 
 const FIGURE = 1.38;
+// Where a unit looks while it waits: on foot towards the player, what is long to the side, so that its outline shows.
+const waiting = unit => (unit.side > 1 ? 0 : (unit.side ? -1 : 1) * (['rider', 'pegasus', 'crew', 'ram'].includes(unit.kind) ? 1.1 : 0.5));
 const views = new Map();
 const gateViews = []; // what is on screen for each unit: it lags g while blows are acted out
 const ICON = {
   hero: 'M2 13h12v2H2zM2 11 1 4l4 3 3-6 3 6 4-3-1 7z',
-  warrior: 'M7 1h2l1 2v7H6V3zM3 10h10v2H9v3H7v-3H3z',
-  spear: 'M8 0l3 5-2 1v10H7V6L5 5z',
-  archer: 'M4 1c8 2 8 12 0 14l1-2c4-2 4-8 0-10zM1 7h10V5l4 3-4 3V9H1z',
+  warrior: 'M7 1h2v1c4 0 6 2 6 6-2-2-4-2-6-1v8H7V7C5 6 4 6 2 7 2 4 4 2 7 2z',
+  spear: 'M1 4h7v8l-3.5 3L1 12zM12 0l2.5 5H13v11h-2V5H9.5z',
+  archer: 'M5 0c9 3 9 13 0 16l1-2.5c5-3 5-8 0-11zM0 7h11V5l5 3-5 3V9H0z',
   rider: 'M4 15V9L1 8l5-6 2-2 1 2c4 1 5 5 5 13z',
-  ram: 'M1 6h9V3l5 5-5 5v-3H1z',
+  ram: 'M1 5l4-4h6l3 4v2H1zM0 8h12V6.5L16 9.5l-4 2V11H0zM2 12h3v3H2zM8 12h3v3H8z',
   valkyrie: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z',
-  pegasus: 'M8 15 6 8 0 7 1 1l6 4h2l6-4 1 6-6 1z',
+  pegasus: 'M7 16c0-4 1-5 2-7l-2 1-2-2 4-5 2-2 1 2c3 1 4 5 4 13zM0 1l6 2-3 3zM0 7l4 1-1 3z',
   knight: 'M2 1h12v7c0 4-3 6-6 7-3-1-6-3-6-7zM7 3v3H4v2h3v4h2V8h3V6H9V3z',
-  crew: 'M0 9h16l-3 5H3zM7 1h2v7H7zM9 2l5 5H9z',
+  crew: 'M0 11h16l-3 4H3zM7 9h2v2H7zM2 1h12c-1 3-1 5 0 8H2c1-3 1-5 0-8z',
   fafnir: 'M1 9l3-7 2 3 2-5 2 5 2-3 3 7-4 6H5z',
   gate: 'M1 1h3v2h2V1h4v2h2V1h3v14h-5v-4a2 2 0 0 0-4 0v4H1z',
 };
@@ -618,7 +648,7 @@ function tag(className, kind, color) {
   const el = document.createElement('div');
   el.className = `tag ${className}`;
   el.style.setProperty('--side', color);
-  el.innerHTML = `<svg viewBox="0 0 16 16"><path fill-rule="evenodd" d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`;
+  el.innerHTML = `<svg viewBox="-1 -1 18 18"><path fill-rule="evenodd" d="${ICON[kind]}"/></svg><b></b><i><u></u></i>`;
   $('tags').append(el);
   return el;
 }
@@ -632,13 +662,17 @@ function addView(unit) {
   const group = new THREE.Group();
   const body = fuse(figure(unit));
   const hex = HEX[unit.at];
-  const face = unit.side ? -0.75 : 0.75;
+  const face = waiting(unit);
   group.position.set(hex.x, heightAt(unit.at), hex.z);
   body.position.y = 0.12;
   body.rotation.y = face;
   body.scale.setScalar(FIGURE);
-  if (unit.side === 2) body.rotation.y = 0;
-  put(group, unit.side ? shapes.slab : shapes.disc, surfaces.cloth[unit.side > 1 ? 4 : g.who[unit.side]], 0, 0.06, 0);
+  const base = put(group, unit.side ? shapes.slab : shapes.disc, surfaces.cloth[unit.side > 1 ? 4 : g.who[unit.side]], 0, 0.06, 0);
+  if (unit.kind === 'hero') {
+    // a larger base with a golden edge
+    base.scale.set(1.2, 1, 1.2);
+    chunk(group, unit.side ? shapes.slab : shapes.disc, surfaces.gold, 0, 0.03, 0, 1.34, 0.5, 1.34);
+  }
   group.add(body);
   scene.add(group);
   const view = {
@@ -650,6 +684,7 @@ function addView(unit) {
     tag: tag(unit.side ? 'them' : 'us', unit.kind, tale(unit.side).color),
     jolt: 0,
     face,
+    idle: face,
   };
   views.set(unit.id, view);
   showHp(view);
@@ -816,8 +851,13 @@ function resized() {
   camera.clearViewOffset();
   fitCamera(23.2, 14.6, { tilt: 0.86, target: [0, 0, 0.1], margin: 0.92 });
   camera.setViewOffset(innerWidth, innerHeight, 0, Math.min(46, innerHeight * 0.06), innerWidth, innerHeight); // the panel sits below the map
+  lens.home.copy(camera.position);
+  placeCamera();
   fitPixels();
   shadows(true);
+  // Labels are as wide as half a hex, whatever the window, so that they never reach those of the neighbours.
+  const px = i => new THREE.Vector3(HEX[i].x, 0, HEX[i].z).project(camera).x * innerWidth * 0.5;
+  $('tags').style.setProperty('--tag', `${clamp((px(1) - px(0)) * 0.195, 10, 28).toFixed(1)}px`);
   [...$('spots').children].forEach((e, i) => {
     const p = new THREE.Vector3(HEX[i].x, 0, HEX[i].z - 0.62).project(camera);
     e.style.left = `${(((p.x + 1) / 2) * innerWidth).toFixed(1)}px`;

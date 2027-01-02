@@ -1,5 +1,5 @@
 // ---- The land without seeing it: names for the hexes, and what of a turn matters for the next one ------
-import { g, HEX, GATES, gap, stops, targets } from './rules.js';
+import { g, HEX, GATES, HOLD, gap, owned, stops, targets } from './rules.js';
 
 // A letter for the column and a number for the row, counted from the top left: A1. The same in Descent.
 export const placeOf = (x, y) => 'ABCDEFGHIJKLM'[x] + (y + 1);
@@ -35,4 +35,11 @@ export function newsOf(events, was) {
     gate: events.some(e => e.gate === 0),
     taken: of('claim').map(e => e.at),
   };
+}
+
+// Who has every relic, and how many turns they still must keep them; null while nobody does.
+export function holding() {
+  const sites = g.land.filter(l => l === 'shrine').length;
+  const side = [0, 1].find(s => owned(s) === sites);
+  return side === undefined ? null : { side, left: HOLD - g.hold[side] };
 }
