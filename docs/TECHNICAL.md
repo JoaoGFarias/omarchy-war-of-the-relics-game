@@ -10,6 +10,7 @@
 | `src/look.js` | The map without seeing it: hex names, and what matters from the last turn |
 | `src/scene.js` | The map and the units in 3D |
 | `src/play.js` | Input, the computer's turn, acting out events, the panels, saving |
+| `src/moments.js` | What nobody should miss: the camera going near, large news, the light over held relics, falling gates and the last moment of a battle |
 | `src/words.js` | All texts of this game |
 | `src/page.html` | The page and its styles |
 
@@ -37,7 +38,7 @@ Saves are in the browser's storage under `omarchy-game:war-of-the-relics:`. `sta
 
 ## Adding content
 
-A unit is an entry in `KIND`, with `k_` and `n_` texts in six languages and a shape in `scene.js`. A legend is an entry in `TALES`, with its power in `usePower` and its `t`, `hero`, `gate`, `power` and `says` texts.
+A unit is an entry in `KIND`, with `k_` and `n_` texts in six languages and in `scene.js` a shape in `figure` and an emblem in `ICON`. The shape must be known from above without its colour. A legend is an entry in `TALES`, with its power in `usePower` and its `t`, `hero`, `gate`, `power` and `says` texts.
 
 ## Tests
 

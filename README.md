@@ -27,7 +27,7 @@ It then appears in Game Vibes as **Four Legends: War of the Relics**.
 - Felling enemies earns favour, which pays for your legend's power.
 - Each legend has its own hero, unique unit and power. There are four difficulty levels: Gentle rushes in, Even weighs every blow, Fierce tries out 16 whole turns and your answer to each, and Legendary tries 160, each a change to the best so far. Played against each other, Legendary won 83 of 96 battles against Fierce. Your fastest win is kept for each.
 - Fafnir wakes on turn six and attacks everyone.
-- Your units stand on round bases. The enemy's stand on angular ones, with inverted labels.
+- Your units stand on round bases. The enemy's stand on angular ones, with inverted labels. Each kind has its own shape and emblem; heroes have a golden edge.
 - Put the cursor on an enemy to see how far it can reach.
 
 | Key | Action |
